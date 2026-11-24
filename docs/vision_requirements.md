@@ -1,7 +1,7 @@
 # Software Requirements Specification
 ## For Travel book — Vision
 
-Version 1.0  
+Version 1.1  
 Prepared by the author, with Claude  
 Personal project  
 2026-11-23
@@ -37,6 +37,7 @@ Personal project
 | Name | Date | Reason For Changes | Version |
 |------|------|--------------------|---------|
 | Claude | 2026-11-23 | First version: the refactor of ../travel_book into this template (phase v1) | 1.0 |
+| Claude | 2026-11-25 | Photo labelling, short stories and darktable sidecars (R-FUNC-REV-011, R-FUNC-DATA-005, R-PERF-002); tag groups (R-FUNC-DIARY-003, R-FUNC-REV-008); sidecars linked into clean/ (R-FUNC-DATA-001) | 1.1 |
 
 ## 1. Introduction
 
@@ -111,6 +112,7 @@ search in the browser.
 - Place and date every photo, recording, written entry and blog post.
 - Transcribe the recordings; split every entry into tagged events with Claude.
 - Let the author review and correct all of it in one local app, saving to manual/ with undo.
+- Let the author label the photos by keyboard (colour labels, rating, rejects, tags, people), write a short story for any of them, and write darktable sidecars for them to copy over.
 - Build the book from the stories, count their words, and track writing progress; later, with the stories' photos and maps.
 
 ### 2.3 Product Constraints
@@ -136,13 +138,13 @@ review at a time, with the keyboard. Accuracy of the record matters more than sp
 
 | Requirement | Phase |
 |-------------|-------|
-| R-FUNC-DATA-001 to 004 | v1 |
+| R-FUNC-DATA-001 to 005 | v1 |
 | R-FUNC-LOC-001 to 006 | v1 |
 | R-FUNC-DIARY-001 to 003 | v1 |
-| R-FUNC-REV-001 to 010 | v1 |
+| R-FUNC-REV-001 to 011 | v1 |
 | R-FUNC-BOOK-001 to 003 | v1 |
 | R-FUNC-BOOK-004 (photos and maps in the book) | Vision |
-| R-UI-001 to 004, R-INT-001, R-PERF-001 | v1 |
+| R-UI-001 to 004, R-INT-001, R-PERF-001, 002 | v1 |
 | R-SEC-001, R-REL-001 to 003, R-MAINT-001 to 003, R-COST-001 | v1 |
 
 ## 3. Requirements
@@ -195,7 +197,7 @@ None.
 
 - ID: R-FUNC-DATA-001
 - Title: Clean data
-- Statement: make clean-data shall build clean/ from raw/: rides split where left recording overnight, stories without front matter or {{notes}}, photo sidecars left out, everything else linked; names with whitespace given _ instead.
+- Statement: make clean-data shall build clean/ from raw/: rides split where left recording overnight, stories without front matter or {{notes}}, everything else (photo sidecars included) linked; names with whitespace given _ instead.
 - Verification Method: Test
 
 - ID: R-FUNC-DATA-002
@@ -212,6 +214,12 @@ None.
 - Title: Downloads
 - Statement: make fetch-komoot and fetch-meta shall download the recorded Komoot tours, their sports, times and descriptions into the raw data's directories, skipping what's unchanged.
 - Verification Method: Demonstration
+
+- ID: R-FUNC-DATA-005
+- Title: Darktable sidecars
+- Statement: make sidecars shall write into processing/sidecars/ a darktable sidecar for each photo whose labels in manual/photo_labels.csv differ from its current sidecar, changing only the rating, colour labels and tags and keeping everything else; it shall write nothing outside the repo, and the author copies the sidecars over.
+- Rationale: darktable reads the labels from its sidecars; raw/ is only ever read (C-1), so the copy is the author's.
+- Verification Method: Test
 
 - ID: R-FUNC-LOC-001
 - Title: Track
@@ -255,7 +263,7 @@ None.
 
 - ID: R-FUNC-DIARY-003
 - Title: Tags
-- Statement: The tag list shall be manual/tags.csv; a tag on events the author reviewed can't be removed from it.
+- Statement: The tag list shall be manual/tags.csv, each tag in one group (story, blog, photo, place, people); make events shall offer Claude only the story group; a tag on events the author reviewed can't be removed from it.
 - Verification Method: Test
 
 - ID: R-FUNC-REV-001
@@ -295,7 +303,7 @@ None.
 
 - ID: R-FUNC-REV-008
 - Title: Tags review
-- Statement: The app shall show every tag with its use, the tags Claude suggests, and which tags overlap, and let the author add, describe and delete tags.
+- Statement: The app shall show every tag with its group and use, the tags Claude suggests, and which tags overlap, and let the author add, describe, regroup and delete tags.
 - Verification Method: Demonstration
 
 - ID: R-FUNC-REV-009
@@ -307,6 +315,12 @@ None.
 - Title: No hidden state
 - Statement: Where the author is in a view shall be in the URL, not in browser storage; the app shall have no offline mode.
 - Verification Method: Inspection
+
+- ID: R-FUNC-REV-011
+- Title: Photos review
+- Statement: The app shall show each photo large, with its labels and when and where it was taken, and let the author set its colour labels, rating and reject, and add or remove its tags and people, adding a tag or person to the list where it's missing, and write a short story for it (500 words at most), all by keyboard.
+- Rationale: darktable was too slow to label thousands of photos.
+- Verification Method: Demonstration
 
 - ID: R-FUNC-BOOK-001
 - Title: Book
@@ -335,6 +349,11 @@ None.
 - ID: R-PERF-001
 - Title: Responsive review
 - Statement: Once warm, each review app request should answer within a second; the first may take longer while it reads the outputs.
+- Verification Method: Test
+
+- ID: R-PERF-002
+- Title: Photo labelling without waiting
+- Statement: In the Photos view, the next photo and a label just set shall show without a perceptible wait; saving shall never hold up the next key.
 - Verification Method: Test
 
 #### 3.3.2 Security
@@ -467,21 +486,24 @@ A model or prompt change makes answers stale; make events ARGS=--redo-stale redo
 | R-FUNC-DATA-001, 002 | test | make clean-data, make index; the located outputs match the old index | Passed | v1 §4 |
 | R-FUNC-DATA-003 | inspection | manual/ in git; clean and purge don't touch it (Makefile) | Passed | |
 | R-FUNC-DATA-004 | demonstration | make fetch-komoot, fetch-meta | WIP | needs the Komoot secrets |
+| R-FUNC-DATA-005 | test | make sidecars against the current sidecars | Not started | v1 §4 |
 | R-FUNC-LOC-001, 003, 004, 006 | test | diff against ../travel_book/processing | Passed | v1 §4: identical but for the differences D-006, D-011, D-017 and D-018 record |
 | R-FUNC-LOC-002 | test | make places against the old places.csv | Passed | v1 §4: identical, no questions |
 | R-FUNC-LOC-005 | test | findings counts against the old checks, crossings and suggestions | Passed | v1 §4 |
 | R-FUNC-DIARY-001 | test | transcribe.py run --dry-run sees the migrated transcripts | Passed | v1 §4 |
 | R-FUNC-DIARY-002 | test | events.py --dry-run and --limit 0 against the old | Passed | v1 §4: same counts and hash, identical events.csv |
-| R-FUNC-DIARY-003 | test | /api/change refuses removing a tag on reviewed events | Passed | store.py |
+| R-FUNC-DIARY-003 | test | /api/change refuses removing a tag on reviewed events; events' prompt has only the story group | WIP | store.py; groups not started |
 | R-FUNC-REV-001, 002 | test | /api/change and /api/undo round trip | Passed | v1 §4 |
 | R-FUNC-REV-003 | demonstration | the banner, and Rebuild running make places | Passed | v1 §4 |
 | R-FUNC-REV-004 to 009 | demonstration | each view in a browser | Passed | v1 §4 |
 | R-FUNC-REV-010 | inspection | static/: the URL holds the view and item; localStorage holds only the map's tiles, which isn't where you are | Passed | |
+| R-FUNC-REV-011 | demonstration | the Photos view in a browser, keyboard only | Not started | v1 §4 |
 | R-FUNC-BOOK-001 | test | make book | WIP | needs the TeX packages and disk space |
 | R-FUNC-BOOK-002 | test | make counts | Passed | |
 | R-FUNC-BOOK-003 | test | progress.py --period all against words_written.py | Passed | v1 §4 |
 | R-FUNC-BOOK-004 | demonstration | | Not started | Vision |
 | R-PERF-001 | test | request times against the warm server | Passed | v1 §4 |
+| R-PERF-002 | test | timings taken in the page | Not started | v1 §4 |
 | R-SEC-001 | inspection | settings.py, server.py (127.0.0.1, served paths) | Passed | |
 | R-REL-001 | inspection | common/tables.py write_text; each step writes through it | Passed | |
 | R-REL-002 | test | rerunning transcribe, events, osm does nothing new | Passed | v1 §4 |

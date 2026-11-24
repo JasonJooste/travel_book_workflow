@@ -1,7 +1,7 @@
 # Software Design Description
 ## For Travel book — Vision
 
-Version 1.0  
+Version 1.1  
 Prepared by the author, with Claude  
 Personal project  
 2026-11-23
@@ -27,6 +27,7 @@ Personal project
 | Name | Date | Reason For Changes | Version |
 |------|------|--------------------|---------|
 | Claude | 2026-11-23 | First version: the refactor of ../travel_book (phase v1) | 1.0 |
+| Claude | 2026-11-25 | Photo labelling: photo_labels.csv, photo_stories/, sidecars, previews, tag groups (D-019 to D-023) | 1.1 |
 
 ## 1. Introduction
 
@@ -148,10 +149,12 @@ The OSM data and Valhalla tiles (about 25 GB), the compressed audio (1.5 GB), Wh
        -> events/ (events.py, manual/tags.csv, manual/events/)            make events
   Komoot (fetch.py) -> the raw data's own directories                    make fetch-komoot, fetch-meta
   clean/stories -> story_plans/*.csv Words (counts.py)                   make counts
+  clean/photos -> processing/previews/ (previews.py: screen-size and thumbnail JPEGs)  make previews
+  manual/photo_labels.csv + clean/photos/*.xmp -> processing/sidecars/ (sidecars.py)  make sidecars
   review app (scripts/review/): reads processing/, writes manual/        make review
   clean/stories -> processing/story_tex -> book.pdf                      make book
   ```
-- More Information: Implements R-FUNC-DATA-001 to 004, R-FUNC-LOC-001 to 006, R-FUNC-DIARY-001 to 003, R-FUNC-BOOK-001 to 003, R-MAINT-002, R-REL-002, R-REL-003 (build_clean refuses while a mount is down), R-COST-001 (the paid outputs are in KEEP). The Makefile header lists every output. Decisions D-002, D-003, D-013, D-014.
+- More Information: Implements R-FUNC-DATA-001 to 004, R-FUNC-LOC-001 to 006, R-FUNC-DIARY-001 to 003, R-FUNC-BOOK-001 to 003, R-FUNC-DATA-005, R-MAINT-002, R-REL-002, R-REL-003 (build_clean refuses while a mount is down), R-COST-001 (the paid outputs are in KEEP). The Makefile header lists every output. Decisions D-002, D-003, D-013, D-014, D-019, D-022.
 
 - ID: 002-layout
 - Title: Where everything is
@@ -162,14 +165,14 @@ The OSM data and Valhalla tiles (about 25 GB), the compressed audio (1.5 GB), Wh
 - ID: 003-manual-files
 - Title: The author's answers
 - Viewpoint: Information
-- Representation: stays.csv (id, first_night, leaving, town, plus_code, notes, checked, found); travel_modes.csv (id, start, end, mode, note; UTC); known_places.csv (id, start_date, end_date, time, town, country, note, lat, lon; local, or UTC with Z); place_picks.csv; dismissed.csv (id, check, start_utc, end_utc, lat, lon, note); ignored_photos.csv (file, note); tags.csv (tag, description); events/KIND/STEM.json; glossary.txt (names for transcription and events); pilot.txt (recordings to compare the providers on, make transcripts-pilot). Findings (processing/route/findings.json) carry id, check, title, span, place, facts (fields), rows (ids), fix (what the app offers), dismissed.
-- More Information: Implements R-FUNC-DATA-003, R-FUNC-DIARY-003, R-FUNC-LOC-005, R-UI-003. Decisions D-005, D-006, D-007. docs/manual_files.md describes each.
+- Representation: stays.csv (id, first_night, leaving, town, plus_code, notes, checked, found); travel_modes.csv (id, start, end, mode, note; UTC); known_places.csv (id, start_date, end_date, time, town, country, note, lat, lon; local, or UTC with Z); place_picks.csv; dismissed.csv (id, check, start_utc, end_utc, lat, lon, note); ignored_photos.csv (file, note); tags.csv (tag, group, description); photo_labels.csv (file, rating, colours, tags: rating -1 for rejected to 5, colours and tags ;-separated; a row only for a photo with a label); photo_stories/<photo name>.md (a photo's short story, Markdown); events/KIND/STEM.json; glossary.txt (names for transcription and events); pilot.txt (recordings to compare the providers on, make transcripts-pilot). Findings (processing/route/findings.json) carry id, check, title, span, place, facts (fields), rows (ids), fix (what the app offers), dismissed.
+- More Information: Implements R-FUNC-DATA-003, R-FUNC-DIARY-003, R-FUNC-LOC-005, R-FUNC-REV-011, R-UI-003. Decisions D-005, D-006, D-007, D-019, D-021, D-023. docs/manual_files.md describes each.
 
 - ID: 004-review-api
 - Title: The review app's server and views
 - Viewpoint: Interface, Composition
-- Representation: scripts/review/server.py serves static/ and /api/: settings, status, rebuild, rows/TABLE, change, undo, changes, offsets, pluscode, thumb, files; and each view's data from api/route.py, stays.py, places.py, diary.py (with tags), story.py. store.py applies changes; status.py says what's stale and runs make. The page: static/app.js (frame, banner, toasts, dialogs), lib.js (API, formatting, Queue, Facts, MapView, keys), views/*.js. Preact and htm, Leaflet and marked are vendored in static/vendor/.
-- More Information: Implements R-UI-001 to 004, R-FUNC-REV-001 to 010, R-PERF-001, R-SEC-001. Decisions D-008, D-009, D-010, D-016.
+- Representation: scripts/review/server.py serves static/ and /api/: settings, status, rebuild, rows/TABLE, change, undo, changes, offsets, pluscode, thumb, files; and each view's data from api/route.py, stays.py, places.py, diary.py (with tags), story.py, photos.py; preview (from processing/previews). store.py applies changes; status.py says what's stale and runs make. The page: static/app.js (frame, banner, toasts, dialogs), lib.js (API, formatting, Queue, Facts, MapView, keys), views/*.js. Preact and htm, Leaflet and marked are vendored in static/vendor/.
+- More Information: Implements R-UI-001 to 004, R-FUNC-REV-001 to 011, R-PERF-001, 002, R-SEC-001. Decisions D-008, D-009, D-010, D-016, D-022.
 
 - ID: 005-change-cycle
 - Title: A change, from the app to the file and back
@@ -298,6 +301,41 @@ The OSM data and Valhalla tiles (about 25 GB), the compressed audio (1.5 GB), Wh
 - Options: Keep the prompts; write the questions out and answer them on a map in the review app.
 - Outcome: places.py writes processing/places/questions.json; the Places view shows the options beside the GPS points around and saves the pick to manual/place_picks.csv, so make places never waits for input.
 - More Information: Meets R-FUNC-LOC-002, R-FUNC-REV-006.
+
+- ID: D-019
+- Title: Photo labels live in manual/; the sidecars are an output the author copies
+- Context: darktable keeps its labels in a sidecar beside each photo, in the raw data's own directory, which the pipeline only reads (SRS C-1).
+- Options: Write the sidecars beside the photos as each label is set; write them there with a make target; keep the labels in manual/ and write the sidecars into processing/ for the author to copy.
+- Outcome: The last. manual/photo_labels.csv is the answer, with undo and history like every other (R-FUNC-REV-001); make sidecars writes processing/sidecars/ and prints the copy command. Nothing writes outside the repo, and an open darktable can't race the app.
+- More Information: Meets R-FUNC-DATA-005, R-FUNC-REV-011.
+
+- ID: D-020
+- Title: Photo sidecars are linked into clean/
+- Context: make sidecars must keep what darktable wrote (its edit history, its own darktable| tags) and see which labels changed, and only cleaners read raw/. clean-data used to leave the sidecars out, as having no GPS.
+- Options: Have make sidecars read raw/; link the sidecars into clean/ like any other file.
+- Outcome: Linked: the xmp cleaner no longer drops them, and no indexer claims them, so the location outputs are unchanged (R-MAINT-003).
+- More Information: Meets R-FUNC-DATA-001, R-FUNC-DATA-005.
+
+- ID: D-021
+- Title: One tag list, in groups
+- Context: The photos' sidecars hold their own tags (places, the blog's posts, people, what's in the photo), beside the stories' tags in manual/tags.csv.
+- Options: A list per kind; one list with a group column.
+- Outcome: One list, each tag in one group: story (the events' tags), blog (a blog post, such as 18_nouakchott), photo, place, people. People are the people group, not a list of their own. make events puts only the story group in Claude's prompt, so its prompt and hash don't change when tags of the other groups are added (R-COST-001). The sidecars hold plain tags (antoine, not people|antoine): the groups are this project's.
+- More Information: Meets R-FUNC-DIARY-003, R-FUNC-REV-008, R-FUNC-REV-011.
+
+- ID: D-022
+- Title: Photos are shown from previews made beforehand
+- Context: A 1920 px JPEG of one photo took about 1.5 s to make from the mounted 12-megapixel original (measured on 10 photos), too slow to make as each photo is shown.
+- Options: Show the originals; make previews as asked for; make every preview beforehand.
+- Outcome: make previews makes them all once, skipping those done; the app serves them with a URL that changes with the photo, cached for good by the browser, and the page decodes the next ones ahead (R-PERF-002).
+- More Information: Meets R-PERF-002, R-FUNC-REV-011.
+
+- ID: D-023
+- Title: A photo's story is a file of its own
+- Context: The author may write a short story for a photo: several paragraphs of prose.
+- Options: A column of photo_labels.csv; a reviewed-entry-style JSON record; a Markdown file per photo.
+- Outcome: manual/photo_stories/<photo name>.md: prose reads, diffs and edits best as a file of its own, in the author's editor as well as the app. It stays in manual/ and isn't written into the sidecars.
+- More Information: Meets R-FUNC-REV-011, R-FUNC-DATA-003.
 
 
 - ID: D-017

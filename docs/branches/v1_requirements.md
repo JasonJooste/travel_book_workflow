@@ -1,7 +1,7 @@
 # Software Requirements Specification
 ## For Travel book — Phase v1: the refactor
 
-Version 1.0  
+Version 1.1  
 Prepared by the author, with Claude  
 Personal project  
 2026-11-24
@@ -10,7 +10,9 @@ Personal project
 transcription, events, progress, counts, downloads, osm), the settings, the review app's server and
 all six views, the vision documents. Remaining: `make book` and the downloads run for real (they
 need the TeX packages, the Komoot secrets and disk space); a proper `make venv` (the current .venv
-borrows the old project's packages, for want of disk).
+borrows the old project's packages, for want of disk). Photo labelling (v1-photos: R-UI-103,
+R-FUNC-REV-102, 103, R-FUNC-DATA-101, R-FUNC-MIG-102, R-FUNC-DIARY-102, R-PERF-102): planned, not
+started.
 
 ## Table of Contents
 <!-- TOC -->
@@ -26,6 +28,7 @@ borrows the old project's packages, for want of disk).
 | Name | Date | Reason For Changes | Version |
 |------|------|--------------------|---------|
 | Claude | 2026-11-24 | First version, with the phase's results | 1.0 |
+| Claude | 2026-11-25 | Photo labelling: the Photos view, its stories, the sidecars, the import, the tag groups | 1.1 |
 
 ## 1. Introduction
 
@@ -84,12 +87,18 @@ Every requirement below is in v1.
 
 - ID: R-UI-101
 - Title: The views and their order (details R-UI-001)
-- Statement: The views shall be Stays, Route, Places, Diary, Tags, Story, in that order along the top; the URL shall be `#/<view>/<item>`.
+- Statement: The views shall be Stays, Route, Places, Diary, Tags, Story, Photos, in that order along the top; the URL shall be `#/<view>/<item>`.
 - Verification Method: Demonstration
 
 - ID: R-UI-102
 - Title: Number keys pick (details R-UI-002)
 - Statement: Where an item offers a choice of modes or places, the number keys 1 to 9 shall pick one.
+- Verification Method: Demonstration
+
+- ID: R-UI-103
+- Title: The Photos view's keys (details R-UI-002, R-FUNC-REV-011)
+- Statement: In the Photos view: j/k and the arrow keys step through the photos; F1 to F5 toggle the red, yellow, green, blue and purple labels (darktable's keys); 0 to 5 set the rating; r toggles reject; t opens the tag picker, p the people picker; . adds again the tags or people last added; Shift+j/k extend the selection, whose photos a label then goes to together; n goes to the next photo with no label; w opens the photo's story; u, /, Esc and ? as in every view. The number keys are ratings here, not R-UI-102's picks.
+- Acceptance Criteria: Each photo can be labelled, tagged and rejected without the mouse; the browser's own F1 and F5 don't fire.
 - Verification Method: Demonstration
 
 ### 3.2 Functional
@@ -115,16 +124,50 @@ Every requirement below is in v1.
 - Statement: events.csv shall equal the old index/events.csv apart from file names, and the prompt's hash shall be the old one.
 - Verification Method: Test
 
+- ID: R-FUNC-REV-102
+- Title: Labelling a photo (details R-FUNC-REV-011)
+- Statement: The Photos view shall list every photo under clean/photos (videos left out, D-104) in time order, with tabs all, unlabelled, rejected and one per colour, and show the selected one large with its labels, local time and place (from processing/located/) as fields. The pickers filter the tag list as you type, the people group alone for p, the writing groups (story, blog) first for t; Enter toggles the highlighted tag on the photo. A name not in the list offers to add it, with its group (people for p, photo by default for t) and an optional description, then puts it on the photo.
+- Acceptance Criteria: Every label is in manual/photo_labels.csv at once, through store.change(); u takes back the last photo's labels.
+- Verification Method: Demonstration
+
+- ID: R-FUNC-REV-103
+- Title: A photo's story (details R-FUNC-REV-011)
+- Statement: w shall open a text box over the photo, the photo still in view, holding its story if it has one, with a live word count against the limit (settings `photos.story_words`, 500). Ctrl+Enter and Esc both save and close (D-109); an emptied box removes the story. Text over the limit isn't saved: the count turns red, the box stays open and says so. The inspector shows the story, the filmstrip marks the photos with one, and a tab lists them.
+- Acceptance Criteria: The story is in manual/photo_stories/<photo name>.md at once, through store.change(); u takes it back; a story of 501 words is refused by the server as well as the page.
+- Verification Method: Demonstration
+
 - ID: R-FUNC-REV-101
 - Title: Statuses (details R-FUNC-REV-004 to 006)
 - Statement: Route items shall show as to do, labelled, fine or wait for rebuild (the vision's todo, labelled, dismissed, pending); stays differs, matches, confirmed, yours only, not in yours or not a stay; places to settle or answered.
 - Verification Method: Demonstration
+
+- ID: R-FUNC-DATA-101
+- Title: The sidecars (details R-FUNC-DATA-005)
+- Statement: make sidecars shall write processing/sidecars/<photo name>.xmp for each photo whose rating, colour labels or tags differ from its sidecar in clean/photos, starting from that sidecar (or darktable's empty one where there is none) and changing only xmp:Rating, darktable:colorlabels, dc:subject and lr:hierarchicalSubject (keeping the darktable| tags in it). Rejected is rating -1. It shall remove sidecars there from an earlier run that are no longer needed, list what it wrote, and print the command to copy them beside the photos.
+- Acceptance Criteria: Run twice, the second run writes nothing new; run after the copy, it writes nothing; each written sidecar differs from its source only in those four properties.
+- Verification Method: Test
+
+- ID: R-FUNC-MIG-102
+- Title: Importing the photo labels and tags (details R-FUNC-DIARY-003, R-FUNC-REV-011)
+- Statement: A one-off import shall read every sidecar in clean/photos into manual/photo_labels.csv, and write a draft of the grouped tag list: manual/tags.csv's tags in the story group, each sidecar tag with its count and a guessed group, the names in both lists marked, for the author to merge by hand into manual/tags.csv.
+- Acceptance Criteria: The labels match the sidecars' (722 with colour labels, 250 rejected, 423 rated, 208 tagged on 2026-11-25); make sidecars right after the import writes nothing.
+- Verification Method: Test
+
+- ID: R-FUNC-DIARY-102
+- Title: The events don't see the new groups (details R-FUNC-DIARY-003, R-FUNC-DIARY-101)
+- Statement: With the grouped tags.csv, make events' prompt and its hash shall be as before, and events.csv unchanged.
+- Verification Method: Test
 
 ### 3.3 Quality of Service
 
 - ID: R-PERF-101
 - Title: Warm requests (details R-PERF-001)
 - Statement: The heaviest request, the Route view's items, shall answer within a second once warm.
+- Verification Method: Test
+
+- ID: R-PERF-102
+- Title: Photo stepping (details R-PERF-002)
+- Statement: Stepping to a photo the page has read ahead shall show it within 50 ms of the key; a label shall show in the next frame after its key; the Photos view shall open within 2 s with every photo's labels.
 - Verification Method: Test
 
 ### 3.4 Compliance
@@ -158,6 +201,12 @@ As the vision §3.6: no prompt changes in v1 (D-014).
 | R-FUNC-DATA-004 (vision) | demonstration | make fetch-komoot, fetch-meta | WIP | needs the Komoot secrets |
 | R-PERF-101 | test | timed requests | Passed | route items 0.35 s warm (18 s cold, looking up time zones) |
 | R-FUNC-BOOK-001 (vision) | test | make book | WIP | needs the TeX packages and disk space |
+| R-UI-103, R-FUNC-REV-102, 103 | demonstration | label, tag, reject, add a tag and a person, and write, edit and empty a story in the Photos view, keyboard only; a 501-word story through /api/change | Not started | |
+| R-FUNC-DATA-101 | test | make sidecars twice; diff a written sidecar against its source | Not started | |
+| R-FUNC-MIG-102 | test | the import's counts; make sidecars after it | Not started | |
+| R-FUNC-DIARY-102 | test | events.py --limit 0: hash and events.csv | Not started | |
+| R-FUNC-LOC-101 with sidecars in clean/ (vision D-020) | test | make clean-data, index, locate: diff against before | Not started | |
+| R-PERF-102 | test | performance.now() from key to the photo shown, held j included | Not started | |
 
 ## 5. Appendixes
 
