@@ -123,7 +123,7 @@ labels, tags, people and story.
 |-----|---|
 | `j` / `k`, `→` / `←` | next / previous (hold it to skim: the photos show once you let go) |
 | `Shift+j` / `Shift+k` | select the next / previous too: a label then goes to every photo selected (`Esc` drops the selection) |
-| `r` `y` `g` `b` `v` | red, yellow, green, blue, purple (violet) on or off: shown by what they mean to you, `photos.colour_names` in settings.yaml (red not for the trip, yellow helper, green beautiful, blue story) |
+| `r` `y` `g` `b` `v` | red, yellow, green, blue, purple (violet) on or off: shown by what they mean to you, `photos.colour_names` in settings.yaml (red not for the trip, yellow helper, green beautiful, blue story, purple selfie-project) |
 | `0` … `5` | rating |
 | `x` | reject, or take it back |
 | `t` | tags: type to narrow the list, by letters in order anywhere in the tag (`bf` or `b_f` finds `bike_fix`; initials and whole runs rank first, then story and blog tags), `↑` `↓`, `Enter` puts one on or takes it off; a name not in the list offers to add it, with its group; `Esc` when done |

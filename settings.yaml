@@ -185,7 +185,7 @@ photos:
   workers: 8             #   photos made at once
   story_words: 500       # the longest story a photo can have (manual/photo_stories/)
   # What each colour label means to you: the Photos view shows these names (the sidecars keep darktable's colours)
-  colour_names: {red: not for the trip, yellow: helper, green: beautiful, blue: story, purple: purple}
+  colour_names: {red: not for the trip, yellow: helper, green: beautiful, blue: story, purple: selfie-project}
 
 # manual/tags.csv: each tag is in one of these groups. make events gives Claude the story group only;
 # the Photos view lists story and blog first, and its people picker shows people only
