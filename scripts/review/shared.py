@@ -1,5 +1,6 @@
 """What the review app's API modules share: inputs read again only when their files change, and
 local times through the trip."""
+import functools
 import threading
 from datetime import datetime, timezone
 
@@ -32,14 +33,21 @@ def offsets():
     return cached([TRACK_OFFSETS, INDEX / "photos.csv"], local_offsets)
 
 
+@functools.lru_cache(maxsize=None)
+def zone_near(lat, lon):
+    """The time zone of the town nearest a point, to about 10 km: the search is over every town,
+    and the photos of one place are many (the app only shows the times it gives)."""
+    place = towns()
+    return place.zone(lat, lon) if place else None
+
+
 def local(utc, lat=None, lon=None):
     """(naive local datetime, UTC offset in minutes) of an aware UTC time; the place, if given, is
     asked for its time zone where the offset samples are far (Brisbane, Taipei)."""
     off = offsets()
     zone = None
     if lat is not None and lon is not None and off.far(utc):
-        place = towns()
-        zone = place.zone(lat, lon) if place else None
+        zone = zone_near(round(lat, 1), round(lon, 1))
     delta = off.at(utc, zone)
     return (utc + delta).replace(tzinfo=None), round(delta.total_seconds() / 60)
 

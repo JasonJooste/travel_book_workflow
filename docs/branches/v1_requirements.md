@@ -11,8 +11,9 @@ transcription, events, progress, counts, downloads, osm), the settings, the revi
 all six views, the vision documents. Remaining: `make book` and the downloads run for real (they
 need the TeX packages, the Komoot secrets and disk space); a proper `make venv` (the current .venv
 borrows the old project's packages, for want of disk). Photo labelling (v1-photos: R-UI-103,
-R-FUNC-REV-102, 103, R-FUNC-DATA-101, R-FUNC-MIG-102, R-FUNC-DIARY-102, R-PERF-102): planned, not
-started.
+R-FUNC-REV-102, 103, R-FUNC-DATA-101, R-FUNC-MIG-102, R-FUNC-DIARY-102, R-PERF-102): built and
+tested; remaining, the author's: merging processing/tag_draft.csv into manual/tags.csv, and the
+first copy of the sidecars into darktable.
 
 ## Table of Contents
 <!-- TOC -->
@@ -97,8 +98,8 @@ Every requirement below is in v1.
 
 - ID: R-UI-103
 - Title: The Photos view's keys (details R-UI-002, R-FUNC-REV-011)
-- Statement: In the Photos view: j/k and the arrow keys step through the photos; F1 to F5 toggle the red, yellow, green, blue and purple labels (darktable's keys); 0 to 5 set the rating; r toggles reject; t opens the tag picker, p the people picker; . adds again the tags or people last added; Shift+j/k extend the selection, whose photos a label then goes to together; n goes to the next photo with no label; w opens the photo's story; u, /, Esc and ? as in every view. The number keys are ratings here, not R-UI-102's picks.
-- Acceptance Criteria: Each photo can be labelled, tagged and rejected without the mouse; the browser's own F1 and F5 don't fire.
+- Statement: In the Photos view: j/k and the arrow keys step through the photos; r, y, g, b and v toggle the red, yellow, green, blue and purple labels (D-108), shown by the names settings `photos.colour_names` gives them; 0 to 5 set the rating; x toggles reject; t opens the tag picker, p the people picker; . adds again the tags or people last added; Shift+j/k extend the selection, whose photos a label then goes to together; n goes to the next photo with no label; a switches between the trip's photos and every photo; w opens the photo's story; u, /, Esc and ? as in every view. The number keys are ratings here, not R-UI-102's picks.
+- Acceptance Criteria: Each photo can be labelled, tagged and rejected without the mouse.
 - Verification Method: Demonstration
 
 ### 3.2 Functional
@@ -126,7 +127,7 @@ Every requirement below is in v1.
 
 - ID: R-FUNC-REV-102
 - Title: Labelling a photo (details R-FUNC-REV-011)
-- Statement: The Photos view shall list every photo under clean/photos (videos left out, D-104) in time order, with tabs all, unlabelled, rejected and one per colour, and show the selected one large with its labels, local time and place (from processing/located/) as fields. The pickers filter the tag list as you type, the people group alone for p, the writing groups (story, blog) first for t; Enter toggles the highlighted tag on the photo. A name not in the list offers to add it, with its group (people for p, photo by default for t) and an optional description, then puts it on the photo.
+- Statement: The Photos view shall list every photo under clean/photos (videos left out, D-104) in time order, at first only those of the trip's days (settings `trip`, by local date, or the camera's for a photo make locate didn't place; a switch shows every photo), with tabs all, unlabelled, rejected, story and one per colour, counted within it, and show the selected one large with its labels, local time and place (from processing/located/) as fields. The pickers filter the tag list as you type, by its letters in order anywhere in a tag (bf and b_f find bike_fix), initials and runs of letters first, the people group alone for p, the writing groups (story, blog) first for t; Enter toggles the highlighted tag on the photo. A name not in the list offers to add it, with its group (people for p, photo by default for t) and an optional description, then puts it on the photo.
 - Acceptance Criteria: Every label is in manual/photo_labels.csv at once, through store.change(); u takes back the last photo's labels.
 - Verification Method: Demonstration
 
@@ -201,12 +202,13 @@ As the vision §3.6: no prompt changes in v1 (D-014).
 | R-FUNC-DATA-004 (vision) | demonstration | make fetch-komoot, fetch-meta | WIP | needs the Komoot secrets |
 | R-PERF-101 | test | timed requests | Passed | route items 0.35 s warm (18 s cold, looking up time zones) |
 | R-FUNC-BOOK-001 (vision) | test | make book | WIP | needs the TeX packages and disk space |
-| R-UI-103, R-FUNC-REV-102, 103 | demonstration | label, tag, reject, add a tag and a person, and write, edit and empty a story in the Photos view, keyboard only; a 501-word story through /api/change | Not started | |
-| R-FUNC-DATA-101 | test | make sidecars twice; diff a written sidecar against its source | Not started | |
-| R-FUNC-MIG-102 | test | the import's counts; make sidecars after it | Not started | |
-| R-FUNC-DIARY-102 | test | events.py --limit 0: hash and events.csv | Not started | |
-| R-FUNC-LOC-101 with sidecars in clean/ (vision D-020) | test | make clean-data, index, locate: diff against before | Not started | |
-| R-PERF-102 | test | performance.now() from key to the photo shown, held j included | Not started | |
+| R-UI-103, R-FUNC-REV-102, 103 | demonstration | label, tag, reject, add a tag and a person, and write, edit and empty a story in the Photos view, keyboard only; a 501-word story through /api/change | Passed | headless Chrome driven by key events (with F1 to F5 for the colours, as then: D-108; r, b, g, x run again after the change): F1, F4, 3, r, t + Enter, p + a new person (added to tags.csv as people), Shift+j twice + F3 + . on three photos, w + Esc; each in photo_labels.csv or photo_stories/ at once; Undo put both files back byte for byte. 501 words, a path outside clean/photos, a rating of 7, a stale base and a tag not in the list refused. |
+| R-FUNC-DATA-101 | test | make sidecars twice; diff a written sidecar against its source | Passed | after the import: 0 to copy; one photo relabelled: 1 sidecar, differing from its source in the rating, the colour labels, the tags and the two namespaces they need; every one of the 5,582 sidecars rewritten with its own labels is byte for byte the same. Run after a copy: not yet (the copy is the author's) |
+| R-FUNC-MIG-102 | test | the import's counts; make sidecars after it | Passed | 1,008 photos labelled: 722 with colour labels, 250 rejected, 423 rated, 208 tagged; make sidecars after it: 0 to copy. processing/tag_draft.csv: 180 tags (55 story, 12 blog, 11 place, 10 people, 92 photo), BoB flagged |
+| R-FUNC-DIARY-102 | test | events.py --limit 0: hash and events.csv | Passed | hash 467aedd6b63b before and after the groups; events.csv identical but for one recording's lat, lon, from a known place added meanwhile (5e90320d) |
+| R-FUNC-LOC-101 with sidecars in clean/ (vision D-020) | test | make clean-data, index, locate: diff against before | Passed | locate's four outputs identical with the sidecars dropped and linked, on the same route and places (make route itself fails here: valhalla.json still names the old project directory) |
+| R-FUNC-REV-102: the trip only | demonstration | the switch and a in a browser | Passed | 5,224 of 5,579 photos in the trip's days; a shows all and back; a 2021 photo opened by its URL stays shown until you step off it |
+| R-PERF-102 | test | performance.now() from key to the photo shown, held j included | Passed | headless Chrome on this machine, key to the next frame: stepping 10 ms median, 28 ms max at a labelling pace (held: 14 ms median, 61 ms max); a label 11 ms median, 20 ms max; the view open in 1.0 to 1.4 s once the server has read the list (D-110) |
 
 ## 5. Appendixes
 

@@ -202,7 +202,7 @@ None.
 
 - ID: R-FUNC-DATA-002
 - Title: Index
-- Statement: make index shall record what each clean file says about itself (EXIF times and GPS, recording times and lengths, dates in names, rides), reusing rows of unchanged files.
+- Statement: make index shall record what each clean file says about itself (EXIF times and GPS, recording times and lengths, dates in names, rides, the photos' darktable labels), reusing rows of unchanged files.
 - Verification Method: Test
 
 - ID: R-FUNC-DATA-003

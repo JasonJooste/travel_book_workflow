@@ -22,7 +22,7 @@ Personal project
 | Name | Date | Reason For Changes | Version |
 |------|------|--------------------|---------|
 | Claude | 2026-11-24 | First version | 1.0 |
-| Claude | 2026-11-25 | Photo labelling (Views 104 to 107, D-104 to D-109) | 1.1 |
+| Claude | 2026-11-25 | Photo labelling (Views 104 to 107, D-104 to D-114) | 1.1 |
 
 ## 1. Introduction
 
@@ -80,25 +80,25 @@ Information (the migration's mapping, the photo labels and sidecars), Interface 
 - ID: 104-photo-labels
 - Title: The photo labels and the tags' groups
 - Viewpoint: Information
-- Representation: manual/photo_labels.csv: `file` (clean/photos/<name>, the key), `rating` (-1 rejected, 0 to 5), `colours` (`;`-separated, of red, yellow, green, blue, purple, in that order), `tags` (`;`-separated, people included, sorted). A photo with no label has no row; a change that leaves none deletes it. store.py's TABLES gains `photo_labels`, its check that the rating, colours and tags exist; `tags` gains `group`, checked against settings `tags.groups` (story, blog, photo, place, people). events.py's read_tags() keeps the story group's rows only. A photo's story is manual/photo_stories/<photo name>.md (vision D-023): store.change() gains a text operation `{"text": ["photo_stories", name], "op": "put"|"drop", "body"}`, saved through save_manual like the rest, refused with 400 past `photos.story_words` words (counted as whitespace-separated runs, as make counts does) or for a name not under clean/photos; `why` "Story for <name>". darktable's colorlabels are 0 to 4 in the same order.
+- Representation: manual/photo_labels.csv: `file` (clean/photos/<name>, the key), `rating` (-1 rejected, 0 to 5), `colours` (`;`-separated, of red, yellow, green, blue, purple, in that order), `tags` (`;`-separated, people included, sorted). A photo with no label has no row; a change that leaves none deletes it. store.py's TABLES gains `photo_labels`, its check that the rating, colours and tags exist; `tags` gains `group`, checked against settings `tags.groups` (story, blog, photo, place, people). events.py's read_tags() keeps the story group's rows only. A photo's story is manual/photo_stories/<photo name>.md (vision D-023): store.change() gains a text operation `{"text": ["photo_stories", name], "op": "put"|"drop", "body"}`, saved through save_manual like the rest, refused with 400 past `photos.story_words` words (counted as whitespace-separated runs, as make counts does) or for a name not under clean/photos; `why` "Story for <name>". darktable's colorlabels are 0 to 4 in the same order. A tag a change puts on a photo must be in tags.csv, but a photo keeps tags it already had (the imported ones, until merged: D-111); a tag still on photos can't be removed from the list; a story tag needs a description, the others needn't. Tag names are lower-case letters, digits, `_` and `-` (guinea-bissau).
 - More Information: Implements R-FUNC-REV-102, 103, R-FUNC-DIARY-102. Vision D-019, D-021, D-023.
 
 - ID: 105-sidecars
 - Title: make sidecars and make previews
 - Viewpoint: Algorithm, Resources
-- Representation: scripts/sidecars.py: for each photo, the labels from photo_labels.csv against those parsed from clean/photos/<name>.xmp (ElementTree, the namespaces kept); where they differ, the source's XML with the four properties replaced, written to processing/sidecars/ under a temporary name. The copy command printed is `cp processing/sidecars/*.xmp <the photos' source in mounts.toml>/`. scripts/previews.py: for each photo in clean/photos, a 1920 px JPEG (settings `photos.preview_px`, quality 82) and the app's 400 px thumbnail, named by the hash of the path, mtime and size as server.py's thumb() names them, in processing/previews/; settings `photos.workers` processes (8); done ones skipped. vipsthumbnail is tried against Pillow first, and the faster one used. The xmp cleaner links the sidecars instead of dropping them; scripts/index/xmp.py claims them and records nothing.
+- Representation: scripts/sidecars.py: for each photo, the labels from photo_labels.csv against those read from clean/photos/<name>.xmp (common/xmp.py); where they differ, the source with just those elements edited as text (D-112), into a fresh processing/.tmp.sidecars renamed to processing/sidecars/ at the end, with copy.sh: one `cp` per sidecar to the photos' source directory in mounts.toml, under the raw name (one photo's name has spaces). scripts/previews.py: for each photo directly in clean/photos, a 1920 px JPEG (settings `photos.preview_px`, `preview_quality` 82) in processing/previews/ and the app's 400 px thumbnail in processing/thumbs/, from one decode, named by the hash of the path, mtime, size and pixels (common/previews.py, which server.py's thumb() now uses too); settings `photos.workers` processes (8); done ones skipped; truncated JPEGs (12) read as far as they go. Pillow, as vipsthumbnail isn't installed: all 5,579 took about 20 minutes, 2.3 GB of previews and 134 MB of thumbnails; previews is in KEEP. The xmp cleaner is gone, so the sidecars are linked like any other file; scripts/index/xmp.py records each one's rating, colours and tags.
 - More Information: Implements R-FUNC-DATA-101, R-PERF-102. Vision D-020, D-022.
 
 - ID: 106-photos-view
 - Title: The Photos view
 - Viewpoint: Interface, Interaction, Concurrency
-- Representation: `GET /api/photos`: every photo, `{file, preview, thumb, when, place, labels, story}` (`story` the text, or null), `preview` and `thumb` the URLs `/api/preview/<hash>.jpg`, served with `Cache-Control: max-age=31536000, immutable`. static/views/photos.js: the list is the filmstrip, only its visible rows drawn; the middle a stack of `<img>`s, the photos 6 ahead and 2 behind loaded and decoded (`img.decode()`) and shown by switching which is visible; the 40 after those fetched at low priority into the browser's cache. A key held down skips the photos it passes. Labels are changed in the page's state at once and saved by a queue, one `change()` at a time, quiet (no toast), with `why` "Label <name>": store.py merges a photo's saves into one change, so u takes back that photo. A refused save puts the photo's labels back as the server has them, with a toast. The view doesn't reload on `changed` as useData does, but only on undo and rebuild. The pickers are one component, the tag list from `/api/rows/tags`. The story box is a textarea over the lower part of the photo, focused on opening; its keys go through useKeys like the rest, so j/k type letters while it's open.
+- Representation: `GET /api/photos`: every photo, `{file, preview, thumb, when, place, labels, story}` (`story` the text, or null), `preview` and `thumb` the URLs `/api/preview?f=<file>&v=<16 hex of the name>` and `/api/thumb?f=…&v=…`, the preview served with `Cache-Control: max-age=31536000, immutable`; the list (everything but the labels and stories) is cached until located/photos.csv, index/photos.csv or clean/photos change, and read when the server starts (D-110). static/views/photos.js: the list is the filmstrip, lib.js's Queue with `rowHeight`, which draws only the rows in view; the middle a stack of `<img>`s, the photos 6 ahead and 2 behind loaded and decoded (`img.decode()`) and shown by switching which is visible; the 40 after those fetched at low priority into the browser's cache. A key held down skips the photos it passes. Labels are changed in the page's state at once and saved by a queue, one `change()` at a time, quiet (no toast), with `why` "Label <name>": store.py merges a photo's saves into one change, so u takes back that photo. A refused save puts the photo's labels back as the server has them, with a toast. The queue yields before its first pass: a pass with nothing to send once finished before `busy` was set to it, left `busy` set for good, and no label was saved again while the page went on showing them, so an hour of labels was lost on reload (2026-11-25). The list's foot counts what's waiting as well as what's being sent; labels waiting more than 4 s put a red banner over the photo and NOT SAVED in the foot, saying why if it's known; a save the server doesn't answer (down, or a 5xx) keeps the labels and is tried again every 2 s, only a refusal (400, 404, 409) puts them back; and leaving or reloading the page with labels unsaved asks first. The view doesn't reload on `changed` as useData does, but only on undo and rebuild (its own saves don't emit it). The tabs' counts and contents are worked out again 400 ms after labelling pauses (D-113), within the trip's days while The trip only is on (the default: the book is about the trip; state of the page, not in the URL, like the tab). The pickers are one component, the tag list from `/api/photos`. `window.photoTimings` holds, per step, the ms from the key to the photo rendered (a layout effect) and on screen (the next frame), for R-PERF-102. The story box is a textarea over the lower part of the photo, focused on opening; its keys go through useKeys like the rest, so j/k type letters while it's open.
 - More Information: Implements R-UI-103, R-FUNC-REV-102, 103, R-PERF-102. Vision D-022. D-105, D-106, D-109.
 
 - ID: 107-label-import
 - Title: The one-off import
 - Viewpoint: Information
-- Representation: A script kept outside the repo, as the migration was (View 101): it parses clean/photos/*.xmp into manual/photo_labels.csv (dc:subject as tags), and writes processing/tag_draft.csv (`tag, group, description, count, in`, `in` naming stories, sidecars or both), guessing place for country and region names, blog for names starting with a number, people for the names the diary's events list, photo for the rest. The author merges it into manual/tags.csv by hand.
+- Representation: A script kept outside the repo, as the migration was (View 101): it reads the sidecars' labels from processing/index/xmp.csv (make index) into manual/photo_labels.csv, and writes processing/tag_draft.csv (`tag, group, description, photos, note`): tags.csv's tags in story, noted where photos carry them too, then each sidecar tag with a guessed group: blog for names starting with a digit, place for the countries and regions named in it, people for a list of names and those the diary's events name, photo for the rest; a name that isn't lower-case is noted to rename. The author merges it into manual/tags.csv by hand.
 - More Information: Implements R-FUNC-MIG-102. Vision D-021.
 
 ## 4. Decisions
@@ -149,10 +149,10 @@ Information (the migration's mapping, the photo labels and sidecars), Interface 
 - More Information: Meets R-FUNC-REV-102. Vision D-021.
 
 - ID: D-108
-- Title: F1 to F5 for colours, as in darktable
-- Context: The browser uses F1 (help) and F5 (reload).
-- Options: Other keys; darktable's, with the browser's default prevented.
-- Outcome: darktable's, so the author's habits carry over; the key handler prevents the defaults in this view.
+- Title: Letters for the colours, not darktable's F1 to F5
+- Context: darktable's keys are F1 to F5, which the browser also uses (F1 help, F5 reload). Built first with them, the defaults prevented; the author then asked for letters.
+- Options: F1 to F5, as in darktable; the colours' initials.
+- Outcome: Initials: r, y, g, b, and v (violet) for purple, as p is people; reject moves from r (darktable's) to x. Nothing of the browser's is in the way, and the keys say what they do.
 - More Information: Meets R-UI-103.
 
 - ID: D-109
@@ -161,6 +161,41 @@ Information (the migration's mapping, the photo labels and sidecars), Interface 
 - Options: Esc discards; Esc asks; Esc saves, as Ctrl+Enter does.
 - Outcome: Esc saves and closes: u takes it back if it shouldn't have been saved, so nothing is lost either way.
 - More Information: Meets R-FUNC-REV-103, R-FUNC-REV-001.
+
+- ID: D-110
+- Title: The photo list is read when the server starts
+- Context: Cold, the list takes 8 to 11 s with the machine idle (half a minute while make previews runs): a stat of every photo over the mount for the previews' names, and the time zones of photos far from an offset sample, each a search over every town.
+- Options: Pay it on the first open of the view; cache it on disk; read it in the background when the server starts.
+- Outcome: At start, in a thread, so the view opens at once unless it's opened in the first seconds. The time zone search is remembered by position to 0.1° (about 10 km), in the app only, so no output changes.
+- More Information: Meets R-PERF-102.
+
+- ID: D-111
+- Title: A photo keeps tags that aren't in the list yet
+- Context: The import brought 133 sidecar tags that tags.csv doesn't have until the author merges the draft; checking every tag of a photo would refuse any label on those photos, and checking every photo's tags would refuse adding a tag at all.
+- Options: Add them all to tags.csv at import; check only what a change adds.
+- Outcome: Only what a change adds: a tag put on a photo must be in the list, and a tag can't leave the list while photos carry it. The merge stays the author's, as asked; the inspector marks a photo's tags that aren't in the list.
+- More Information: Meets R-FUNC-MIG-102, R-FUNC-REV-102.
+
+- ID: D-112
+- Title: Sidecars are edited as text, not written out again
+- Context: Writing a sidecar back through ElementTree moved every namespace declaration to the root and put darktable's attributes on one line: valid, but every line changed. One sidecar names the XMP namespace xap: rather than xmp:.
+- Options: Re-serialise; edit the four elements in the text.
+- Outcome: Text edits, each namespace under the prefix the file declares (declared beside the others where it's missing and needed), and the result read back to check its labels. A sidecar written with its own labels is byte for byte the same, for all 5,582.
+- More Information: Meets R-FUNC-DATA-101.
+
+- ID: D-113
+- Title: The tabs catch up when labelling pauses
+- Context: Each label changed the tabs' counts and contents, worked out over all 5,579 photos: a label took 46 ms to show.
+- Options: Count on every label; keep counts by hand; count again 400 ms after the last label.
+- Outcome: After the pause, with a fast path for All with no search; the photo you're on stays in the list meanwhile. A label now shows in 11 ms.
+- More Information: Meets R-PERF-102.
+
+- ID: D-114
+- Title: The colours are shown by what they mean
+- Context: The author's colour labels each mean something (red not for the trip, yellow a helper, green beautiful, blue a story), which a dot doesn't say.
+- Options: Show the colours; show the author's names for them, from the settings.
+- Outcome: Names, from settings `photos.colour_names`, in the tabs, the inspector and the keys; the keys stay the colours' initials and the sidecars darktable's colours. The tab of photos with a written story is "✎ Written", apart from the blue label "story".
+- More Information: Meets R-FUNC-REV-102, R-UI-003.
 
 ## 5. Appendixes
 

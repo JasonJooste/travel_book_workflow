@@ -225,6 +225,18 @@ class Review(Section):
     port: int
 
 
+class Photos(Section):
+    preview_px: int
+    preview_quality: int
+    workers: int
+    story_words: int
+    colour_names: dict[Literal["red", "yellow", "green", "blue", "purple"], str]
+
+
+class Tags(Section):
+    groups: list[str]
+
+
 class Writing(Section):
     target_words: int
     pom_minutes: int
@@ -261,6 +273,8 @@ class Settings(BaseSettings):
     transcribe: Transcribe
     events: Events
     review: Review
+    photos: Photos
+    tags: Tags
     writing: Writing
 
     komoot_email: SecretStr | None = None

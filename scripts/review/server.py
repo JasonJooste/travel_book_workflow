@@ -13,21 +13,22 @@ Rebuild button runs the target itself.
   POST /api/rebuild {"target"}    run that make target in the background; GET /api/rebuild?since=N
                                   says how it's going, with its output from line N
   GET  /api/rows/TABLE            a CSV of manual/ as rows (stays, travel_modes, known_places,
-                                  dismissed, ignored_photos, place_picks, tags)
-  POST /api/change {"why", "ops"} change rows of those, or save or drop a reviewed diary entry,
-                                  together: one step for Undo (see store.py)
+                                  dismissed, ignored_photos, place_picks, tags, photo_labels)
+  POST /api/change {"why", "ops"} change rows of those, save or drop a reviewed diary entry, or
+                                  a photo's story, together: one step for Undo (see store.py)
   POST /api/undo                  undo the last change; GET /api/changes lists the recent ones
   GET  /api/offsets               the UTC offsets through the trip, for local times on the map
   GET  /api/route/..., /api/stays/..., /api/places, /api/diary/..., /api/tags/..., /api/story/...
                                   each view's data: see the modules in scripts/review/api/
   GET  /api/thumb?f=clean/photos/X  a small JPEG of a photo or video, made once into processing/thumbs
+  GET  /api/preview?f=clean/photos/X&v=NAME  a photo's preview (make previews), cached for good
+  GET  /api/photos                every photo for the Photos view, with its labels and story
   GET  /files/clean/..., /files/processing/audio/...   photos and recordings, with Range requests
 
 Errors are plain text with their status: 400 for something that isn't valid, 404 for something
 that isn't there, 409 when a row changed since the page loaded it.
 """
 import argparse
-import hashlib
 import http.server
 import json
 import mimetypes
@@ -46,59 +47,73 @@ sys.path.insert(0, str(HERE))
 
 import status  # noqa: E402
 import store  # noqa: E402
-from api import diary, places, route, stays, story  # noqa: E402
-from repo import BASE_DIR, CLEAN, COMPRESSED, THUMBS  # noqa: E402
+from api import diary, photos, places, route, stays, story  # noqa: E402
+from common import previews  # noqa: E402
+from repo import BASE_DIR, CLEAN, COMPRESSED  # noqa: E402
 from settings import settings  # noqa: E402
 from shared import offset_table  # noqa: E402
 from store import Refused  # noqa: E402
 
 STATIC = HERE / "static"
 SERVED = [CLEAN, COMPRESSED]  # what /files/ may serve
-THUMB_PX = 400
 MARKER = b"travel_book review app"
 
 
-def thumb(query):
-    """JPEG bytes of a small version of a photo or video under clean/photos, made once."""
+def asked_photo(query):
+    """The clean/photos path an f= query names, refused if it's anything else."""
     asked = (parse_qs(query).get("f") or [""])[0]
     rel = os.path.normpath(asked)
     if not rel.startswith("clean/photos/") or ".." in Path(rel).parts:
         raise Refused(403, "only photos under clean/photos")
-    src = BASE_DIR / rel
-    if not src.is_file():
+    if not (BASE_DIR / rel).is_file():
         raise Refused(404, "no such photo")
-    st = src.stat()
-    key = hashlib.sha1(f"{rel}\0{st.st_mtime_ns}\0{st.st_size}\0{THUMB_PX}".encode()).hexdigest()
-    out = THUMBS / key[:2] / f"{key}.jpg"
+    return rel
+
+
+def thumb(query):
+    """JPEG bytes of a small version of a photo or video under clean/photos, made once."""
+    rel = asked_photo(query)
+    src = BASE_DIR / rel
+    out = previews.thumb_path(rel)
     if not out.exists():
-        out.parent.mkdir(parents=True, exist_ok=True)
-        part = out.with_name(f".tmp.{threading.get_ident()}.{out.name}")
-        if src.suffix.lower() in (".mp4", ".mov", ".3gp", ".webm", ".mkv"):
+        if src.suffix.lower() in previews.VIDEOS:
+            out.parent.mkdir(parents=True, exist_ok=True)
+            part = out.with_name(f".tmp.{threading.get_ident()}.{out.name}")
             for at in ("1", "0"):
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", at, "-i", str(src), "-frames:v", "1",
-                                "-vf", f"scale='min({THUMB_PX},iw)':-2", "-f", "image2", str(part)], capture_output=True)
+                                "-vf", f"scale='min({previews.THUMB_PX},iw)':-2", "-f", "image2", str(part)],
+                               capture_output=True)
                 if part.exists() and part.stat().st_size:
                     break
             if not part.exists():
                 raise Refused(500, "ffmpeg made no frame")
+            os.replace(part, out)
         else:
-            from PIL import Image, ImageOps
             try:
-                with Image.open(src) as im:
-                    im.draft("RGB", (THUMB_PX * 2, THUMB_PX * 2))  # JPEGs decode at a fraction of their size
-                    im = ImageOps.exif_transpose(im)
-                    im.thumbnail((THUMB_PX, THUMB_PX))
-                    im.convert("RGB").save(part, "JPEG", quality=80)
+                previews.make(rel, [(out, previews.THUMB_PX, 80)])
             except OSError as e:
                 raise Refused(500, f"can't read the photo: {e}")
-        os.replace(part, out)
+    return out.read_bytes()
+
+
+def preview(query):
+    """JPEG bytes of a photo's preview (make previews), made now if it's missing. The URL carries the
+    preview's name (v=), which changes with the photo, so the browser can keep it for good."""
+    rel = asked_photo(query)
+    out = previews.preview_path(rel)
+    if not out.exists():
+        try:
+            previews.ensure(rel)
+        except OSError as e:
+            raise Refused(500, f"can't read the photo: {e}")
     return out.read_bytes()
 
 
 def app_settings():
     return {"modes": {m: v.model_dump() for m, v in settings.modes.items()}, "classes": settings.classes,
             "colours": settings.colours, "trip": {"start": settings.trip.start.isoformat(), "end": settings.trip.end.isoformat()},
-            "stay_radius_km": settings.stays.radius_km, "languages": settings.transcribe.languages}
+            "stay_radius_km": settings.stays.radius_km, "languages": settings.transcribe.languages,
+            "tag_groups": settings.tags.groups}
 
 
 def change(body):
@@ -145,6 +160,12 @@ def api(method, path, query, body, headers):
         return {"code": olc.encode(float(q["lat"][0]), float(q["lon"][0]))}
     if head == "thumb" and method == "GET":
         return 200, thumb(query), {"Content-Type": "image/jpeg", "Cache-Control": "max-age=86400"}
+    if head == "preview" and method == "GET":
+        return 200, preview(query), {"Content-Type": "image/jpeg", "Cache-Control": "max-age=31536000, immutable"}
+    if head == "photos":
+        out = photos.handle(method, rest, query, body)
+        if out is not None:
+            return out
     modules = {"route": route, "stays": stays, "places": places, "diary": diary, "tags": diary}
     if head in modules:
         out = modules[head].handle(method, parts if head in ("diary", "tags") else rest, query, body)
@@ -251,6 +272,9 @@ def main():
             return
         sys.exit(f"Port {port} is in use by something else: try SETTINGS_REVIEW__PORT={port + 1} make review")
     print(f"The review app: {url}  (Ctrl+C stops it). What you change saves to manual/ as you go.")
+    # The photo list takes a while to read cold (every photo's stat, the towns' time zones): read it
+    # now, so the Photos view opens at once
+    threading.Thread(target=lambda: photos.listing(), daemon=True).start()
     if not args.no_open:
         threading.Timer(0.5, lambda: webbrowser.open(url)).start()
     try:

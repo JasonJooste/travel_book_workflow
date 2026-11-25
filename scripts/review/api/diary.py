@@ -4,7 +4,8 @@
                                     and whether you've reviewed it (edited) or verified it
   GET  /api/diary/KIND/STEM         one entry: its facts, its audio, its text in pieces (timed, where the
                                     transcript has timings), its events and the tags Claude suggested
-  GET  /api/tags                    the tag list, with how many events carry each tag and each pair
+  GET  /api/tags                    the tag list, with each tag's group, how many events and photos
+                                  carry it, and how many events each pair
   POST /api/tags/overlap            ask Claude which tags overlap in meaning ({"candidate": {tag,
                                     description}} for a new one: does it repeat one in the list?)
 
@@ -160,10 +161,12 @@ def tags():
     from repo import EVENTS
     from common.tables import read_rows
     suggested = read_rows(EVENTS / "suggested_tags.csv")
-    current = read_tags()
-    return {"tags": [{"tag": t, "description": d, "events": used["counts"].get(t, 0)} for t, d in current.items()],
+    from store import rows, split
+    current = rows("tags")
+    on_photos = Counter(t for r in rows("photo_labels") for t in split(r["tags"]))
+    return {"tags": [{**r, "events": used["counts"].get(r["tag"], 0), "photos": on_photos.get(r["tag"], 0)} for r in current],
             "events": used["events"], "pairs": used["pairs"], "reviewed": sorted(reviewed_tags()),
-            "suggested": [s for s in suggested if s["tag"] not in current]}
+            "suggested": [s for s in suggested if s["tag"] not in {r["tag"] for r in current}]}
 
 
 def overlap(body):

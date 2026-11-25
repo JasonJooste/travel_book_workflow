@@ -4,11 +4,12 @@
 #   raw/...                    source data, only ever read: the stories tracked in git, the diary,
 #                              blog posts, photos and GPX mounted read-only from outside the repo
 #     -> clean/...             the same tree, ready to use: rides split where left recording
-#                              overnight, stories without front matter or {{notes}}, photo sidecars
-#                              left out, the rest symlinks to raw/, names without whitespace
+#                              overnight, stories without front matter or {{notes}}, the rest
+#                              (photo sidecars included) symlinks to raw/, names without whitespace
 #                                                                               (make clean-data)
 #     -> processing/index/     every file in clean/, and what each says about itself: EXIF times
-#                              and GPS, recording times and lengths, dates in names, rides  (make index)
+#                              and GPS, recording times and lengths, dates in names, rides, the
+#                              photos' darktable labels                                  (make index)
 #
 #   The location pipeline (make all of it with make locate):
 #     index/rides                          -> processing/track/: points.csv, offsets.csv (UTC
@@ -40,8 +41,15 @@
 #          events.csv and suggested_tags.csv. Reviewed entries are in manual/events/  (make events)
 #
 #   The review app, at http://localhost:8000 (review.port):                         (make review)
-#     Stays, Route, Places, Diary, Tags and Story views over everything above, each saving what
-#     you decide to manual/ as you go. make review STORY=<name> opens a story's dashboard.
+#     Stays, Route, Places, Diary, Tags, Story and Photos views over everything above, each saving
+#     what you decide to manual/ as you go. make review STORY=<name> opens a story's dashboard.
+#
+#   The photos:
+#     clean/photos -> processing/previews/, processing/thumbs/: what the Photos view shows, made
+#                     ahead so it never waits (about 20 min, once)                (make previews)
+#     manual/photo_labels.csv + the sidecars in clean/photos
+#                  -> processing/sidecars/: the darktable sidecars whose labels you changed, and
+#                     copy.sh, which copies them beside the photos: you run it  (make sidecars)
 #
 #   The book:
 #     clean/stories/<name>.md -> processing/story_tex/<name>.tex -> book.pdf          (make book)
@@ -86,7 +94,7 @@ PY   := $(VENV)/bin/python
 
 .PHONY: all help hooks venv apt mounts mount unmount mount-status secret clean-data index clean purge \
   track osm places stays route check locate audio transcripts transcripts-pilot transcripts-remote \
-  languages events review book counts progress fetch-komoot fetch-meta geonames
+  languages events review previews sidecars book counts progress fetch-komoot fetch-meta geonames
 .DELETE_ON_ERROR:
 
 all: locate counts book
@@ -231,6 +239,14 @@ STORY ?=
 review: | $(VENV)/.installed
 	$(PY) scripts/review/server.py $(if $(STORY),--story $(STORY))
 
+# The photos. Previews skip what's made, so it can be stopped and run again
+previews: | index
+	$(PY) scripts/previews.py
+
+# Writes only inside processing/sidecars/: copying them over is yours, with the copy.sh it prints
+sidecars: | index
+	$(PY) scripts/sidecars.py
+
 # The book
 STORIES := $(patsubst raw/stories/%.md,processing/story_tex/%.tex,$(wildcard raw/stories/*.md))
 LATEX := xelatex -interaction=nonstopmode -halt-on-error -output-directory=processing/book_tex
@@ -268,7 +284,7 @@ fetch-meta: | $(VENV)/.installed
 
 # Outputs in processing/ that clean keeps: slow to regenerate (downloads, hours of compute,
 # paid APIs). Your answers are in manual/, which nothing removes
-KEEP := osm geonames asr audio events thumbs story
+KEEP := osm geonames asr audio events thumbs previews story
 
 clean:
 	rm -rf clean book.pdf

@@ -313,7 +313,7 @@ The OSM data and Valhalla tiles (about 25 GB), the compressed audio (1.5 GB), Wh
 - Title: Photo sidecars are linked into clean/
 - Context: make sidecars must keep what darktable wrote (its edit history, its own darktable| tags) and see which labels changed, and only cleaners read raw/. clean-data used to leave the sidecars out, as having no GPS.
 - Options: Have make sidecars read raw/; link the sidecars into clean/ like any other file.
-- Outcome: Linked: the xmp cleaner no longer drops them, and no indexer claims them, so the location outputs are unchanged (R-MAINT-003).
+- Outcome: Linked: the xmp cleaner is gone, and make index records each sidecar's labels (index/xmp.csv), which no location step reads, so their outputs are unchanged (R-MAINT-003).
 - More Information: Meets R-FUNC-DATA-001, R-FUNC-DATA-005.
 
 - ID: D-021

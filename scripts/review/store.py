@@ -1,7 +1,8 @@
 """Your answers in manual/, changed a row at a time, with undo.
 
 Every change the review app makes goes through change(): a list of operations on the CSVs (add,
-update or delete a row, by its id) and the reviewed diary entries (put or drop one), applied
+update or delete a row, by its id), the reviewed diary entries (put or drop one) and the photos'
+stories (put or drop one, as {"text": ["photo_stories", photo name], "op", "body"}), applied
 together, checked, and saved with the files' old versions kept in manual/.history. Each change is
 one entry in the log (manual/.history/changes.jsonl), which undo() steps back through: Undo in
 the app puts every file the last change touched back as it was.
@@ -13,14 +14,16 @@ it is now, rather than overwriting it.
 import csv
 import io
 import json
+import os
 import re
 import secrets
 import threading
 from datetime import date, datetime
 
 from common.tables import read_json, save_manual
-from repo import (DISMISSED_CSV, HISTORY, IGNORED_PHOTOS_CSV, KNOWN_PLACES_CSV, MODES_CSV, PLACE_PICKS_CSV,
-                  REVIEWED_EVENTS, STAYS_CSV, TAGS_CSV, rel)
+from common.xmp import COLOURS
+from repo import (BASE_DIR, DISMISSED_CSV, HISTORY, IGNORED_PHOTOS_CSV, KNOWN_PLACES_CSV, MODES_CSV, PHOTO_LABELS_CSV,
+                  PHOTO_STORIES, PHOTOS, PLACE_PICKS_CSV, REVIEWED_EVENTS, STAYS_CSV, TAGS_CSV, rel)
 from settings import settings
 
 LOG = HISTORY / "changes.jsonl"
@@ -76,10 +79,36 @@ def check_place(r):
 
 
 def check_tag(r):
-    if not re.fullmatch(r"[a-z][a-z0-9_]*", r["tag"]):
-        raise Refused(400, f"a tag is lower-case letters, digits and _: not {r['tag']!r}")
-    if not r["description"]:
-        raise Refused(400, f"{r['tag']} needs a description")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", r["tag"]):
+        raise Refused(400, f"a tag is lower-case letters, digits, _ and -: not {r['tag']!r}")
+    if r["group"] not in settings.tags.groups:
+        raise Refused(400, f"group {r['group']!r} isn't one of {', '.join(settings.tags.groups)}")
+    if r["group"] == "story" and not r["description"]:  # Claude tags events by the description
+        raise Refused(400, f"{r['tag']} needs a description: it's a story tag")
+
+
+def split(value):
+    return [v for v in (x.strip() for x in value.split(";")) if v]
+
+
+def check_photo_labels(r):
+    """A photo's labels, put in their order: colours as COLOURS, tags sorted. The tags are checked
+    against the tag list in change(), once a tag added in the same change is in it."""
+    path = os.path.normpath(r["file"])
+    if not path.startswith("clean/photos/") or "/" in path[len("clean/photos/"):] or not (BASE_DIR / path).is_file():
+        raise Refused(400, f"{r['file']} isn't a photo in clean/photos")
+    try:
+        rating = int(r["rating"] or 0)
+    except ValueError:
+        raise Refused(400, f"rating should be -1 (rejected) to 5, not {r['rating']!r}")
+    if not -1 <= rating <= 5:
+        raise Refused(400, f"rating should be -1 (rejected) to 5, not {rating}")
+    colours = split(r["colours"])
+    if unknown := set(colours) - set(COLOURS):
+        raise Refused(400, f"no colour label {', '.join(sorted(unknown))}")
+    r["rating"] = str(rating) if rating else ""
+    r["colours"] = ";".join(c for c in COLOURS if c in colours)
+    r["tags"] = ";".join(sorted(set(split(r["tags"]))))
 
 
 # Each CSV: its path, its columns, the column that identifies a row, and its check
@@ -91,7 +120,8 @@ TABLES = {
     "dismissed": (DISMISSED_CSV, ["id", "check", "start_utc", "end_utc", "lat", "lon", "note"], "id", None),
     "ignored_photos": (IGNORED_PHOTOS_CSV, ["file", "note"], "file", None),
     "place_picks": (PLACE_PICKS_CSV, ["town", "country", "geonameid", "name", "lat", "lon"], None, None),
-    "tags": (TAGS_CSV, ["tag", "description"], "tag", check_tag),
+    "tags": (TAGS_CSV, ["tag", "group", "description"], "tag", check_tag),
+    "photo_labels": (PHOTO_LABELS_CSV, ["file", "rating", "colours", "tags"], "file", check_photo_labels),
 }
 
 
@@ -124,8 +154,19 @@ def entry_path(kind, stem):
     return path
 
 
-def apply(op, tables, entries):
-    """Apply one operation to the tables (name -> rows) or entries (path -> record or None) in memory."""
+def story_path(kind, name):
+    if kind != "photo_stories" or "/" in name or not (PHOTOS / name).is_file():
+        raise Refused(400, f"{name} isn't a photo in clean/photos")
+    return PHOTO_STORIES / f"{name}.md"
+
+
+def words(body):
+    return len(body.split())  # as make counts counts a story's
+
+
+def apply(op, tables, entries, texts):
+    """Apply one operation to the tables (name -> rows), entries (path -> record or None) or texts
+    (path -> text or None) in memory."""
     if "table" in op:
         name = op["table"]
         if name not in TABLES:
@@ -165,6 +206,18 @@ def apply(op, tables, entries):
             table.remove(found)
             return found
         raise Refused(400, f"no operation {kind!r}")
+    if "text" in op:
+        path = story_path(*op["text"])
+        if op.get("op") == "drop":
+            texts[path] = None
+            return None
+        if op.get("op") != "put":
+            raise Refused(400, f"no operation {op.get('op')!r}")
+        body = str(op.get("body") or "").strip()
+        if words(body) > settings.photos.story_words:
+            raise Refused(400, f"a photo's story is {settings.photos.story_words} words at most: this is {words(body)}")
+        texts[path] = body + "\n" if body else None  # an emptied story is removed
+        return body
     if "entry" in op:
         kind, stem = op["entry"]
         path = entry_path(kind, stem)
@@ -195,15 +248,28 @@ def change(why, ops):
     """Apply ops together, save the files they touch, and log it as one change. Returns
     {"id", "results": [the row or record each op touched]}."""
     with LOCK:
-        tables, entries = {}, {}
-        results = [apply(op, tables, entries) for op in ops]
+        tables, entries, texts = {}, {}, {}
+        results = [apply(op, tables, entries, texts) for op in ops]
+        if "photo_labels" in tables:  # a row left with no label is no row
+            tables["photo_labels"][:] = [r for r in tables["photo_labels"] if r["rating"] or r["colours"] or r["tags"]]
+        known = {r["tag"] for r in tables.get("tags") or rows("tags")}
+        if "photo_labels" in tables:  # a tag put on a photo must be in the list (the imported ones may not be yet)
+            before = {r["file"]: set(split(r["tags"])) for r in rows("photo_labels")}
+            for r in tables["photo_labels"]:
+                if unknown := set(split(r["tags"])) - before.get(r["file"], set()) - known:
+                    raise Refused(400, f"not in the tag list: {', '.join(sorted(unknown))}")
         files = []
         for name, table in tables.items():
             path = TABLES[name][0]
             if name == "tags":
                 used = reviewed_tags()
-                if gone := used - {r["tag"] for r in table}:
+                if gone := used - known:
                     raise Refused(400, f"still on events you reviewed: {', '.join(sorted(gone))}; take it off them first")
+                # Only a tag this change takes out of the list: photos may carry tags not in it yet
+                removed = {r["tag"] for r in rows("tags")} - known
+                on_photos = {t for r in (tables.get("photo_labels") or rows("photo_labels")) for t in split(r["tags"])}
+                if gone := on_photos & removed:
+                    raise Refused(400, f"still on photos: {', '.join(sorted(gone))}; take it off them first")
             new = text(name, table)
             kept = save_manual(path, new) if (not path.exists() or path.read_text(encoding="utf-8") != new) else False
             if kept is not False:
@@ -217,6 +283,14 @@ def change(why, ops):
             record = {**record, "saved": datetime.now().isoformat(timespec="seconds")}
             kept = save_manual(path, json.dumps(record, ensure_ascii=False, indent=1) + "\n")
             files.append({"path": rel(path), "was": rel(kept) if kept else None})
+        for path, body in texts.items():
+            if body is None:
+                if path.exists():
+                    from common.tables import delete_manual
+                    files.append({"path": rel(path), "was": rel(delete_manual(path))})
+            elif not path.exists() or path.read_text(encoding="utf-8") != body:
+                kept = save_manual(path, body)
+                files.append({"path": rel(path), "was": rel(kept) if kept else None})
         if not files:
             return {"id": None, "results": results}
         log = read_log()

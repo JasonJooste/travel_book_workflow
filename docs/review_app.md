@@ -95,9 +95,11 @@ events** drops your version.
 
 ## Tags
 
-The tag list (`manual/tags.csv`) with how many events carry each: edit a description in place, add
-or delete a tag (not one still on events you reviewed). On the right: the tags Claude suggests,
-**Ask Claude which tags overlap**, and the tags most often found together.
+The tag list (`manual/tags.csv`) with each tag's group and how many events and photos carry it:
+edit a description in place, move a tag to another group, add or delete a tag (not one still on
+events you reviewed, or on photos). Only the story group's tags reach Claude in `make events`. On the
+right: the tags Claude suggests, **Ask Claude which tags overlap**, and the tags most often found
+together.
 
 ## Story
 
@@ -107,3 +109,44 @@ notes highlighted), the route on a map, a table day by day with the ride's profi
 photos, the events, the diary entries, and **Suggestions**: ask Claude to compare the story with
 the sources for inconsistencies, details to add and answers to your notes. Click a photo, an entry or
 a day to see it on the right.
+
+## Photos
+
+Every photo in `clean/photos` (not the videos), in time order, to label for darktable. The list is a
+filmstrip with each photo's rating and colours; tabs show the unlabelled, the rejected, those with a
+written story (✎) and each colour, by its name. **The trip only** (on at first; `a` switches it) keeps the photos of the
+trip's days, `trip.start` to `trip.end` in settings.yaml, by their local date (the camera's, for
+those make locate didn't place); the tabs count within it. The photo fills the middle; on the right, when and where it was taken, its
+labels, tags, people and story.
+
+| Key | |
+|-----|---|
+| `j` / `k`, `→` / `←` | next / previous (hold it to skim: the photos show once you let go) |
+| `Shift+j` / `Shift+k` | select the next / previous too: a label then goes to every photo selected (`Esc` drops the selection) |
+| `r` `y` `g` `b` `v` | red, yellow, green, blue, purple (violet) on or off: shown by what they mean to you, `photos.colour_names` in settings.yaml (red not for the trip, yellow helper, green beautiful, blue story) |
+| `0` … `5` | rating |
+| `x` | reject, or take it back |
+| `t` | tags: type to narrow the list, by letters in order anywhere in the tag (`bf` or `b_f` finds `bike_fix`; initials and whole runs rank first, then story and blog tags), `↑` `↓`, `Enter` puts one on or takes it off; a name not in the list offers to add it, with its group; `Esc` when done |
+| `p` | people: the same, the people group only; a new name joins it |
+| `.` | put the tags or people you last added on this photo too |
+| `w` | the photo's story: `Ctrl+Enter` or `Esc` saves it and closes, an emptied box removes it, more than 500 words isn't saved |
+| `n` | the next photo with no label |
+| `a` | the trip only, or every photo |
+| `u` | undo: a photo's labels undo together |
+
+Labels save as you press, behind the page (the list's foot says **saving…** until they're in
+`manual/photo_labels.csv`; if they wait more than a few seconds, a red **Not saved** banner says so:
+don't reload or close the tab then, as the labels are only in the page until they're saved; with the
+server stopped, they're saved once it's back), and stories to `manual/photo_stories/`. Nothing goes near your photos
+until you run `make sidecars` (below). The previews come from `make previews` (about 20 minutes,
+once); a photo without one is made as you reach it, slowly.
+
+### Into darktable
+
+`make sidecars` writes, into `processing/sidecars/`, the darktable sidecar of each photo whose labels
+you changed: its own sidecar with your rating, colours and tags in place of its own, the rest (your
+edits) as darktable wrote it. It prints what changed, and `processing/sidecars/copy.sh`, which copies
+them beside the photos. Close darktable, read `copy.sh`, and run it (`sh processing/sidecars/copy.sh`);
+then make sure darktable reads them: with "look for updated XMP files on startup" on (preferences >
+storage) it asks at its next start, or select the photos and use "history stack > load sidecar
+file". After `make clean-data`, `make sidecars` finds nothing left to do.

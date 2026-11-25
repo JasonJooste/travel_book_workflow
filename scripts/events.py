@@ -115,8 +115,10 @@ Known names:
 
 
 def read_tags():
-    """Description by tag name."""
-    return {r["tag"].strip(): r["description"].strip() for r in rows(TAGS_CSV)}
+    """Description by tag name, of the story group's tags: the others are for photos and the blog,
+    and never reach Claude's prompt (vision D-021)."""
+    return {r["tag"].strip(): r["description"].strip() for r in rows(TAGS_CSV)
+            if (r.get("group") or "story").strip() == "story"}
 
 
 def schema(tags):

@@ -1,8 +1,8 @@
 // What every view shares: talking to the server, saving with undo, formatting, and the parts every
 // view is built from (the queue, the facts grid, the map, the place search, dialogs).
-import { html, useEffect, useMemo, useRef, useState } from "./vendor/preact-htm.js";
+import { html, useEffect, useLayoutEffect, useMemo, useRef, useState } from "./vendor/preact-htm.js";
 
-export { html, useEffect, useMemo, useRef, useState };
+export { html, useEffect, useLayoutEffect, useMemo, useRef, useState };
 
 // ---- events between the parts of the page
 
@@ -163,12 +163,38 @@ export function Facts({ facts, order, bad = [] }) {
 
 // ---- the queue: what to look at, filtered and searched, one selected
 
-export function Queue({ items, selected, onSelect, tabs, tab, setTab, search, setSearch, row, empty, foot, top }) {
+// With rowHeight (px), only the rows in view are drawn, for lists of thousands (the photos)
+export function Queue({ items, selected, onSelect, tabs, tab, setTab, search, setSearch, row, empty, foot, top, rowHeight, marked }) {
   const ref = useRef();
+  const [view, setView] = useState({ top: 0, height: 900 });
   useEffect(() => {  // keep the selected one in view
-    const el = ref.current && ref.current.querySelector("li.on");
+    if (!ref.current) return;
+    if (rowHeight) {
+      const i = items.findIndex(it => it.key === selected), ul = ref.current;
+      if (i < 0) return;
+      if (i * rowHeight < ul.scrollTop) ul.scrollTop = i * rowHeight;
+      else if ((i + 1) * rowHeight > ul.scrollTop + ul.clientHeight) ul.scrollTop = (i + 1) * rowHeight - ul.clientHeight;
+      return;
+    }
+    const el = ref.current.querySelector("li.on");
     if (el) el.scrollIntoView({ block: "nearest" });
-  }, [selected]);
+  }, [selected, items.length]);
+  const onScroll = rowHeight ? e => setView({ top: e.target.scrollTop, height: e.target.clientHeight }) : undefined;
+  let shown = items, before = 0, after = 0;
+  if (rowHeight && items.length) {
+    const first = Math.max(0, Math.floor(view.top / rowHeight) - 10);
+    const last = Math.min(items.length, Math.ceil((view.top + view.height) / rowHeight) + 10);
+    shown = items.slice(first, last); before = first * rowHeight; after = (items.length - last) * rowHeight;
+  }
+  const li = it => html`<li key=${it.key} class=${it.key === selected ? "on" : marked && marked.has(it.key) ? "marked" : ""}
+    style=${rowHeight ? `height:${rowHeight}px` : ""} onClick=${() => onSelect(it.key)}>${row(it)}</li>`;
+  if (rowHeight) return html`<aside class="queue">
+    <div class="tools">${top}${tabs && html`<div class="tabs">${tabs.map(t => html`<button class=${t.key === tab ? "on" : ""}
+        onClick=${() => setTab(t.key)}>${t.label}<span class="n">${t.count ?? ""}</span></button>`)}</div>`}
+      ${setSearch && html`<input placeholder="Search  ( / )" value=${search} data-search onInput=${e => setSearch(e.target.value)} />`}</div>
+    <ul ref=${ref} onScroll=${onScroll}>${items.length ? html`<li class="spacer" style=${`height:${before}px`}></li>
+      ${shown.map(li)}<li class="spacer" style=${`height:${after}px`}></li>` : html`<div class="empty">${empty || "Nothing here."}</div>`}</ul>
+    ${foot && html`<div class="foot">${foot}</div>`}</aside>`;
   return html`<aside class="queue">
     <div class="tools">
       ${top}
