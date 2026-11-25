@@ -1,7 +1,7 @@
 # Software Design Description
 ## For Travel book — Vision
 
-Version 1.1  
+Version 1.2  
 Prepared by the author, with Claude  
 Personal project  
 2026-11-23
@@ -28,6 +28,7 @@ Personal project
 |------|------|--------------------|---------|
 | Claude | 2026-11-23 | First version: the refactor of ../travel_book (phase v1) | 1.0 |
 | Claude | 2026-11-25 | Photo labelling: photo_labels.csv, photo_stories/, sidecars, previews, tag groups (D-019 to D-023) | 1.1 |
+| Claude | 2026-11-26 | The Sony camera's photos (D-024) | 1.2 |
 
 ## 1. Introduction
 
@@ -336,6 +337,13 @@ The OSM data and Valhalla tiles (about 25 GB), the compressed audio (1.5 GB), Wh
 - Options: A column of photo_labels.csv; a reviewed-entry-style JSON record; a Markdown file per photo.
 - Outcome: manual/photo_stories/<photo name>.md: prose reads, diffs and edits best as a file of its own, in the author's editor as well as the app. It stays in manual/ and isn't written into the sidecars.
 - More Information: Meets R-FUNC-REV-011, R-FUNC-DATA-003.
+
+- ID: D-024
+- Title: The Sony camera's photos are placed by its UTC clock, apart from the phone's
+- Context: The trip's other camera, a Sony ILCE-6000, shot about 4,600 photos as JPGs and raws (ARW), with no GPS. Its DateTimeOriginal is local time and its SonyDateTime2 UTC, both corrected by the author before; the gap between them follows the time zones crossed (0 h in West Africa, +1 h from January 2026, +2 h from mid-2026). Matching against the phone's photo times couldn't confirm it: the two were seldom used within minutes of each other.
+- Options: Leave them out; add them to located/photos.csv; place them in an output of their own.
+- Outcome: An output of their own, located/sony.csv, from SonyDateTime2 as UTC and the track: they have no GPS, so they'd add nothing to the route or stays, and the phone's outputs stay identical to the old project's (R-MAINT-003). A shot is a JPG and its same-name raw: it's labelled once, and make sidecars writes both sidecars. The raws are linked into clean/ (no copy), never read but for the preview embedded in those with no JPG.
+- More Information: Meets R-FUNC-LOC-006, R-FUNC-DATA-005, R-FUNC-REV-011.
 
 
 - ID: D-017

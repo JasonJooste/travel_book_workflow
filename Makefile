@@ -28,7 +28,8 @@
 #                                             and what could be labelled; manual/dismissed.csv
 #                                             holds the ones that are fine              (make check)
 #     index + track + places + route       -> processing/located/: photos, audio, written, blog:
-#                                             when and where each was made             (make locate)
+#                                             when and where each was made; sony: the Sony
+#                                             camera's shots, from its UTC clock       (make locate)
 #
 #   The diary:
 #     clean/diary/audio -> processing/audio/<stem>.ogg, small, for upload           (make audio)
@@ -45,9 +46,11 @@
 #     what you decide to manual/ as you go. make review STORY=<name> opens a story's dashboard.
 #
 #   The photos:
-#     clean/photos -> processing/previews/, processing/thumbs/: what the Photos view shows, made
-#                     ahead so it never waits (about 20 min, once)                (make previews)
-#     manual/photo_labels.csv + the sidecars in clean/photos
+#     clean/photos, clean/sony_jpg, sony_raw (raws with no JPG: their embedded preview)
+#                  -> processing/previews/, processing/thumbs/: what the Photos view shows, made
+#                     ahead so it never waits (about 20 min each for the phone and the Sony, once)
+#                                                                                (make previews)
+#     manual/photo_labels.csv + the sidecars in clean/ (a Sony shot's JPG and raw both)
 #                  -> processing/sidecars/: the darktable sidecars whose labels you changed, and
 #                     copy.sh, which copies them beside the photos: you run it  (make sidecars)
 #
@@ -207,7 +210,7 @@ processing/route/findings.json: processing/route/route.csv manual/dismissed.csv 
 locate: processing/located/audio.csv
 
 processing/located/audio.csv: processing/route/route.csv processing/places/places.csv scripts/locate.py $(COMMON) \
-    $(wildcard processing/asr/*/*.json)
+    $(wildcard processing/asr/*/*.json) $(wildcard processing/index/sony.csv)
 	$(PY) scripts/locate.py
 
 # Transcription; each skips what's done, so it can be stopped and run again

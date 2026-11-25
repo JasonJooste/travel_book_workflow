@@ -12,7 +12,8 @@ all six views, the vision documents. Remaining: `make book` and the downloads ru
 need the TeX packages, the Komoot secrets and disk space); a proper `make venv` (the current .venv
 borrows the old project's packages, for want of disk). Photo labelling (v1-photos: R-UI-103,
 R-FUNC-REV-102, 103, R-FUNC-DATA-101, R-FUNC-MIG-102, R-FUNC-DIARY-102, R-PERF-102): built and
-tested; remaining, the author's: merging processing/tag_draft.csv into manual/tags.csv, and the
+tested and committed (1a14fde); the Sony camera's photos (R-FUNC-DATA-102, R-FUNC-LOC-103,
+R-FUNC-REV-104): built and tested; remaining, the author's: merging processing/tag_draft.csv into manual/tags.csv, and the
 first copy of the sidecars into darktable.
 
 ## Table of Contents
@@ -144,9 +145,24 @@ Every requirement below is in v1.
 
 - ID: R-FUNC-DATA-101
 - Title: The sidecars (details R-FUNC-DATA-005)
-- Statement: make sidecars shall write processing/sidecars/<photo name>.xmp for each photo whose rating, colour labels or tags differ from its sidecar in clean/photos, starting from that sidecar (or darktable's empty one where there is none) and changing only xmp:Rating, darktable:colorlabels, dc:subject and lr:hierarchicalSubject (keeping the darktable| tags in it). Rejected is rating -1. It shall remove sidecars there from an earlier run that are no longer needed, list what it wrote, and print the command to copy them beside the photos.
+- Statement: make sidecars shall write processing/sidecars/<raw directory>/<file name>.xmp for each photo, and for a Sony shot each of its files (JPG and raw), whose rating, colour labels or tags differ from its sidecar in clean/, starting from that sidecar (or darktable's empty one where there is none) and changing only xmp:Rating, darktable:colorlabels, dc:subject and lr:hierarchicalSubject (keeping the darktable| tags in it). Rejected is rating -1. It shall remove sidecars there from an earlier run that are no longer needed, list what it wrote, and print the command to copy them beside the photos.
 - Acceptance Criteria: Run twice, the second run writes nothing new; run after the copy, it writes nothing; each written sidecar differs from its source only in those four properties.
 - Verification Method: Test
+
+- ID: R-FUNC-DATA-102
+- Title: The Sony photos (details R-FUNC-DATA-001, 002, vision D-024)
+- Statement: The Sony's JPGs (~/Pictures/Sony_jpg, 4,374) and raws with their sidecars (~/Pictures/Sony, 4,252) shall be mounted at raw/sony_jpg and raw/sony_raw and linked into clean/ like the rest; make index shall record each JPG's and raw's SonyDateTime2 (UTC) and DateTimeOriginal (local).
+- Verification Method: Test
+
+- ID: R-FUNC-LOC-103
+- Title: The Sony photos placed (details R-FUNC-LOC-006, vision D-024)
+- Statement: make locate shall write processing/located/sony.csv: each Sony shot on the trip's days (its JPG, or its raw where there's no JPG) with its UTC time from SonyDateTime2, local date and place, as photos.csv has them; photos.csv, audio.csv, written.csv and blog.csv shall be as before.
+- Verification Method: Test
+
+- ID: R-FUNC-REV-104
+- Title: The Sony photos in the Photos view (details R-FUNC-REV-102)
+- Statement: The Photos view shall list the Sony shots among the phone's photos in time order, one per shot, shown from its JPG or, where it has none, from the preview embedded in its raw; a switch (s) shall show the phone's, the Sony's or both. A shot's labels go to both its files' sidecars.
+- Verification Method: Demonstration
 
 - ID: R-FUNC-MIG-102
 - Title: Importing the photo labels and tags (details R-FUNC-DIARY-003, R-FUNC-REV-011)
@@ -208,6 +224,7 @@ As the vision §3.6: no prompt changes in v1 (D-014).
 | R-FUNC-DIARY-102 | test | events.py --limit 0: hash and events.csv | Passed | hash 467aedd6b63b before and after the groups; events.csv identical but for one recording's lat, lon, from a known place added meanwhile (5e90320d) |
 | R-FUNC-LOC-101 with sidecars in clean/ (vision D-020) | test | make clean-data, index, locate: diff against before | Passed | locate's four outputs identical with the sidecars dropped and linked, on the same route and places (make route itself fails here: valhalla.json still names the old project directory) |
 | R-FUNC-REV-102: the trip only | demonstration | the switch and a in a browser | Passed | 5,224 of 5,579 photos in the trip's days; a shows all and back; a 2021 photo opened by its URL stays shown until you step off it |
+| R-FUNC-DATA-102, R-FUNC-LOC-103, R-FUNC-REV-104 | test, demonstration | make clean-data, index, locate, previews, sidecars; the view in a browser | Passed | 8,626 Sony files indexed (4,374 JPGs, 4,252 raws; 2 without SonyDateTime2); located/sony.csv 4,739 shots (57 unplaced), photos, audio, written and blog identical; 10,322 photos in the view (369 raw-only, from their 1920 × 1080 embedded preview, turned as the raw says); s shows both (9,964 in the trip's days), the phone's (5,224) or the Sony's (4,740); a Sony shot's labels reach its JPG's new sidecar and its raw's (darktable's history and its green kept) |
 | R-PERF-102 | test | performance.now() from key to the photo shown, held j included | Passed | headless Chrome on this machine, key to the next frame: stepping 10 ms median, 28 ms max at a labelling pace (held: 14 ms median, 61 ms max); a label 11 ms median, 20 ms max; the view open in 1.0 to 1.4 s once the server has read the list (D-110) |
 
 ## 5. Appendixes

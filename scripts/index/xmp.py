@@ -2,7 +2,7 @@
 tags (;-separated). make sidecars compares them with manual/photo_labels.csv."""
 from common.xmp import labels
 
-PATTERNS = ["photos/*.xmp"]
+PATTERNS = ["photos/*.xmp", "sony_jpg/*.xmp", "sony_raw/*.xmp"]
 COLUMNS = ["rating", "colours", "tags"]
 
 

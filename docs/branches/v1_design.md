@@ -22,7 +22,7 @@ Personal project
 | Name | Date | Reason For Changes | Version |
 |------|------|--------------------|---------|
 | Claude | 2026-11-24 | First version | 1.0 |
-| Claude | 2026-11-25 | Photo labelling (Views 104 to 107, D-104 to D-114) | 1.1 |
+| Claude | 2026-11-25 | Photo labelling (Views 104 to 108, D-104 to D-117) | 1.1 |
 
 ## 1. Introduction
 
@@ -100,6 +100,12 @@ Information (the migration's mapping, the photo labels and sidecars), Interface 
 - Viewpoint: Information
 - Representation: A script kept outside the repo, as the migration was (View 101): it reads the sidecars' labels from processing/index/xmp.csv (make index) into manual/photo_labels.csv, and writes processing/tag_draft.csv (`tag, group, description, photos, note`): tags.csv's tags in story, noted where photos carry them too, then each sidecar tag with a guessed group: blog for names starting with a digit, place for the countries and regions named in it, people for a list of names and those the diary's events name, photo for the rest; a name that isn't lower-case is noted to rename. The author merges it into manual/tags.csv by hand.
 - More Information: Implements R-FUNC-MIG-102. Vision D-021.
+
+- ID: 108-sony
+- Title: The Sony photos
+- Viewpoint: Information, Composition
+- Representation: Mounts raw/sony_jpg and raw/sony_raw (mounts.toml; the author moved the JPGs numbered over 9000 into Sony_jpg). No cleaner claims them: JPGs, raws and the raws' sidecars are linked into clean/. scripts/index/sony.py covers `sony_jpg/*.jpg` and `sony_raw/*.arw` with one exiftool call: `taken` (DateTimeOriginal, local), `utc` (SonyDateTime2). common/previews.py's photo_files() lists the shots: every JPG in clean/sony_jpg, and every raw in clean/sony_raw without a same-name JPG; a shot's files are itself and, for a JPG, the same-name raw (common/previews.shot_files). make previews makes a raw's preview from its embedded PreviewImage (exiftool -b), turned as its Orientation says. locate.py's sony_rows(): SonyDateTime2 as UTC, local date from the offsets, place from Places.find, as for a photo without GPS (D-115); `time_source` sony_utc. api/photos.py takes `when` from located/sony.csv for them and adds `camera` (phone or sony). make sidecars writes, for each file of a shot, processing/sidecars/<raw directory>/<name>.xmp from that file's own sidecar, and copy.sh copies each to its mount's source.
+- More Information: Implements R-FUNC-DATA-102, R-FUNC-LOC-103, R-FUNC-REV-104, R-FUNC-DATA-101. Vision D-024. D-115 to D-117.
 
 ## 4. Decisions
 
@@ -196,6 +202,27 @@ Information (the migration's mapping, the photo labels and sidecars), Interface 
 - Options: Show the colours; show the author's names for them, from the settings.
 - Outcome: Names, from settings `photos.colour_names`, in the tabs, the inspector and the keys; the keys stay the colours' initials and the sidecars darktable's colours. The tab of photos with a written story is "✎ Written", apart from the blue label "story".
 - More Information: Meets R-FUNC-REV-102, R-UI-003.
+
+- ID: D-115
+- Title: The Sony photos are placed after the phone's, from the same places
+- Context: The Sony has no GPS: its photos can only be placed from the track, the known places and the route, as a phone photo without GPS is.
+- Options: A step of their own; a fifth output of make locate.
+- Outcome: A fifth output of make locate, using its Places and offsets; the Sony photos aren't added to the track, so the other four outputs don't change.
+- More Information: Meets R-FUNC-LOC-103.
+
+- ID: D-116
+- Title: A raw with no JPG is shown from its embedded preview
+- Context: 369 raws have no JPG. Developing a raw is darktable's job, and slow; each ARW carries a 1616 × 1080 JPEG preview.
+- Options: Leave them out; develop them; show the embedded preview.
+- Outcome: The embedded preview, enough to label by.
+- More Information: Meets R-FUNC-REV-104.
+
+- ID: D-117
+- Title: The raws are linked into clean/, not left out
+- Context: Only cleaners read raw/; make previews needs the raws without a JPG, and make sidecars the raws' sidecars.
+- Options: A cleaner that drops the raws and copies the previews out; link them, as any file, and read them from clean/.
+- Outcome: Linked: a symlink costs nothing, and the 100 GB stay where they are.
+- More Information: Meets R-FUNC-DATA-102, D-116.
 
 ## 5. Appendixes
 

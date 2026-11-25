@@ -12,6 +12,9 @@ and places each file in time and space. Writes, in processing/located:
   written.csv  every written diary file; fragments and themes have no date
   blog.csv     every blog post, which have no date, and every Komoot description on the trip's days,
                at the start of its ride
+  sony.csv     the Sony camera's shots on the trip's days: each JPG, and each raw with no JPG (vision
+               D-024). Its UTC is SonyDateTime2, its local date DateTimeOriginal's; it has no GPS, so
+               it's placed like a phone photo without any, and nothing else is placed from it
 
 Each row has file, utc, local_date, lat, lon, town, country and position_source. Positions are,
 best first: the file's own GPS (photo_gps); the GPS point (track or photo) nearest in time, if
@@ -119,6 +122,27 @@ def photo_rows(rows, offsets, places):
              "time_source": p["time_source"]} for p in found]
 
 
+def sony_shots():
+    """The Sony index's rows, one per shot: each JPG, and each raw with no same-name JPG."""
+    rows = read_rows(INDEX / "sony.csv")
+    jpgs = {Path(r["file"]).stem for r in rows if Path(r["file"]).suffix.lower() == ".jpg"}
+    return [r for r in rows if Path(r["file"]).suffix.lower() == ".jpg" or Path(r["file"]).stem not in jpgs]
+
+
+def sony_rows(places):
+    out = []
+    for r in sony_shots():
+        if not (r["utc"] and r["taken"]):
+            continue
+        utc = datetime.fromisoformat(r["utc"]).replace(tzinfo=timezone.utc)
+        day = datetime.fromisoformat(r["taken"]).date()
+        if not settings.trip.start <= day <= settings.trip.end:
+            continue
+        out.append({**places.row(r["file"], utc, day, places.find(utc, day)), "kind": "photo",
+                    "time_source": "sony_utc", "camera_local": r["taken"]})
+    return sorted(out, key=lambda r: r["utc"])
+
+
 def transcript(stem):
     """(path, source, language, words) of the best transcript: a provider's, else the old local one."""
     for provider in PROVIDERS:
@@ -202,7 +226,8 @@ def main():
             ("audio", audio_rows(offsets, places),
              ["date_source", "duration_min", "transcript", "transcript_source", "language", "words"]),
             ("written", written_rows(places), ["words"]),
-            ("blog", blog_rows(places), ["kind", "words"])):
+            ("blog", blog_rows(places), ["kind", "words"]),
+            ("sony", sony_rows(places), ["kind", "time_source", "camera_local"])):
         n = write_rows(LOCATED / f"{name}.csv", PLACE + extra, found)
         print(f"{rel(LOCATED / name)}.csv: {n} rows")
 

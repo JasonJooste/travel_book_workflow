@@ -1,7 +1,7 @@
 # Software Requirements Specification
 ## For Travel book — Vision
 
-Version 1.1  
+Version 1.2  
 Prepared by the author, with Claude  
 Personal project  
 2026-11-23
@@ -37,6 +37,7 @@ Personal project
 | Name | Date | Reason For Changes | Version |
 |------|------|--------------------|---------|
 | Claude | 2026-11-23 | First version: the refactor of ../travel_book into this template (phase v1) | 1.0 |
+| Claude | 2026-11-26 | The Sony camera's photos: located, labelled, their raws' sidecars written too (D-024) | 1.2 |
 | Claude | 2026-11-25 | Photo labelling, short stories and darktable sidecars (R-FUNC-REV-011, R-FUNC-DATA-005, R-PERF-002); tag groups (R-FUNC-DIARY-003, R-FUNC-REV-008); sidecars linked into clean/ (R-FUNC-DATA-001) | 1.1 |
 
 ## 1. Introduction

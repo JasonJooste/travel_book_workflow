@@ -154,7 +154,7 @@ function StoryBox({ text, limit, onSave }) {
 
 const KEYS = [["j / k, → / ←", "next / previous"], ["Shift+j / k", "select more"], ...Object.keys(SWATCH).map(c => [c === "purple" ? "v" : c[0], () => named(c)]),
   ["0 … 5", "rating"], ["x", "reject"], ["t", "tags"], ["p", "people"], [".", "add the last tags again"],
-  ["w", "write a story"], ["n", "next unlabelled"], ["a", "the trip only, or every photo"], ["u", "undo"], ["/", "search"]];
+  ["w", "write a story"], ["n", "next unlabelled"], ["a", "the trip only, or every photo"], ["s", "both cameras, the phone, the Sony"], ["u", "undo"], ["/", "search"]];
 
 // Loads the photos and saves their labels behind the page: what's dirty goes in one change at a time,
 // so each base is what the file holds
@@ -263,6 +263,7 @@ function Labeller({ rest, data, setData, labels, stories, setStories, put, drain
   const [overlay, setOverlay] = useState(null);  // "tags", "people" or "story"
   const [centerFile, setCenterFile] = useState(null);
   const [tripOnly, setTripOnly] = useState(true);  // the photos of the trip's days only (settings trip)
+  const [cameras, setCameras] = useState("both");  // both, phone or sony (s steps through them)
   const last = useRef([]), settle = useRef(null);  // last: the tags last added, for .
 
   // ---- the list: tabs, search, and the photo selected (in the URL by name)
@@ -276,7 +277,8 @@ function Labeller({ rest, data, setData, labels, stories, setStories, put, drain
   const q = plain(search);
   const { start, end } = SETTINGS.trip;
   const day = p => (p.when ? p.when.local : p.taken).slice(0, 10);  // local, or the camera's for the unplaced
-  const pool = useMemo(() => (tripOnly ? photos.filter(p => day(p) >= start && day(p) <= end) : photos), [data, tripOnly]);
+  const pool = useMemo(() => (tripOnly || cameras !== "both" ? photos.filter(p => (!tripOnly || (day(p) >= start && day(p) <= end))
+    && (cameras === "both" || p.camera === cameras)) : photos), [data, tripOnly, cameras]);
   const inPool = useMemo(() => (tripOnly ? new Set(pool.map(p => p.file)) : null), [pool]);
   // The tabs' counts and contents go over every photo: worked out again only once labelling pauses,
   // never as you step or label (the photo you're on stays in the list meanwhile)
@@ -356,6 +358,7 @@ function Labeller({ rest, data, setData, labels, stories, setStories, put, drain
     n: () => { const next = list.slice(index + 1).find(p => !hasLabel(labels[p.file])); next ? select(next.file) : toast("No unlabelled photo after this one"); },
     u: () => drain().then(undo),
     a: () => setTripOnly(t => !t),
+    s: () => setCameras(c => ({ both: "phone", phone: "sony", sony: "both" })[c]),
     Escape: () => { document.activeElement.blur(); setAnchor(null); },
   });
 
@@ -368,13 +371,17 @@ function Labeller({ rest, data, setData, labels, stories, setStories, put, drain
     { key: "rejected", label: "Rejected", count: counts.rejected }, { key: "story", label: "✎ Written", count: counts.story },
     ...Object.keys(SWATCH).map(c => ({ key: c, label: html`<span class="dot" style=${`background:${SWATCH[c]}`}></span> ${named(c)}`, count: counts[c] }))];
   const row = it => html`<div class="photorow"><img src=${it.p.thumb} loading="lazy" alt="" />
-    <div class="grow"><div class="t"><b>${it.p.name}</b><${Dots} l=${labels[it.p.file]} /></div>
+    <div class="grow"><div class="t"><b>${it.p.name}</b>${it.p.camera === "sony"
+      && html`<span class="cam">${it.p.raw ? "raw" : "Sony"}</span>`}<${Dots} l=${labels[it.p.file]} /></div>
       <div class="s">${it.p.when ? fmtWhen(it.p.when, { weekday: false }) : it.p.taken.replace("T", " ")}${it.p.town ? " · " + it.p.town : ""}
         ${stories[it.p.file] ? " · ✎" : ""}</div></div></div>`;
   return html`<div class="view photo-view">
     <${Queue} items=${items} selected=${photo && photo.file} onSelect=${f => select(f)}
       top=${html`<label class="triponly small"><input type="checkbox" checked=${tripOnly}
-        onChange=${e => setTripOnly(e.target.checked)} /><span class="grow">${`The trip only: ${fmtDay(start, { weekday: false })} to ${fmtDay(end, { weekday: false })}`}</span><kbd>a</kbd></label>`}
+        onChange=${e => setTripOnly(e.target.checked)} /><span class="grow">${`The trip only: ${fmtDay(start, { weekday: false })} to ${fmtDay(end, { weekday: false })}`}</span><kbd>a</kbd></label>
+        <div class="triponly small"><span class="grow">Camera:</span>${["both", "phone", "sony"].map(c => html`<button
+          class=${"cambtn" + (c === cameras ? " on" : "")} onClick=${() => setCameras(c)}>${{ both: "both", phone: "phone", sony: "Sony" }[c]}</button>`)}
+          <kbd>s</kbd></div>`}
       tabs=${tabs} tab=${tab} setTab=${t => { setTab(t); setAnchor(null); }} search=${search} setSearch=${setSearch}
       row=${row} rowHeight=${ROW} marked=${new Set(selection.length > 1 ? selection : [])}
       foot=${html`${list.length ? index + 1 : 0} of ${list.length}${selection.length > 1 ? ` · ${selection.length} selected` : ""} · ${problem ? html`<b class="bad">NOT SAVED</b>` : saving ? "saving…" : "saved"}`} />
@@ -392,6 +399,8 @@ function Labeller({ rest, data, setData, labels, stories, setStories, put, drain
       <h2>${photo.name}</h2>
       <dl class="facts">
         <dt>Taken</dt><dd>${photo.when ? fmtWhen(photo.when) : photo.taken ? `${photo.taken.replace("T", " ")} (camera time)` : "unknown"}</dd>
+        <dt>Camera</dt><dd>${photo.camera === "phone" ? "phone" : photo.raw ? "Sony: raw only (its embedded preview)"
+          : html`Sony <span class="muted">(labels go to its raw too, if it has one)</span>`}</dd>
         <dt>Place</dt><dd>${[photo.town, photo.country].filter(Boolean).join(", ") || html`<span class="muted">not placed</span>`}</dd>
         <dt>Rating</dt><dd>${l.rating === -1 ? html`<span class="bad">rejected</span>` : l.rating ? "★".repeat(l.rating) : html`<span class="muted">none</span>`}</dd>
         <dt>Colours</dt><dd>${l.colours.length ? l.colours.map(c => html`<span class="chip"><span class="dot" style=${`background:${SWATCH[c]}`}></span> ${named(c)}</span> `)

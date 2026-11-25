@@ -60,11 +60,11 @@ MARKER = b"travel_book review app"
 
 
 def asked_photo(query):
-    """The clean/photos path an f= query names, refused if it's anything else."""
+    """The photo (clean/photos, sony_jpg or sony_raw) an f= query names, refused if it's anything else."""
     asked = (parse_qs(query).get("f") or [""])[0]
     rel = os.path.normpath(asked)
-    if not rel.startswith("clean/photos/") or ".." in Path(rel).parts:
-        raise Refused(403, "only photos under clean/photos")
+    if ".." in Path(rel).parts or not rel.startswith(("clean/photos/", "clean/sony_jpg/", "clean/sony_raw/")):
+        raise Refused(403, "only photos under clean/photos, clean/sony_jpg or clean/sony_raw")
     if not (BASE_DIR / rel).is_file():
         raise Refused(404, "no such photo")
     return rel

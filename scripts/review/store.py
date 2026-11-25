@@ -23,7 +23,7 @@ from datetime import date, datetime
 from common.tables import read_json, save_manual
 from common.xmp import COLOURS
 from repo import (BASE_DIR, DISMISSED_CSV, HISTORY, IGNORED_PHOTOS_CSV, KNOWN_PLACES_CSV, MODES_CSV, PHOTO_LABELS_CSV,
-                  PHOTO_STORIES, PHOTOS, PLACE_PICKS_CSV, REVIEWED_EVENTS, STAYS_CSV, TAGS_CSV, rel)
+                  PHOTO_STORIES, PLACE_PICKS_CSV, REVIEWED_EVENTS, STAYS_CSV, TAGS_CSV, rel)
 from settings import settings
 
 LOG = HISTORY / "changes.jsonl"
@@ -94,9 +94,9 @@ def split(value):
 def check_photo_labels(r):
     """A photo's labels, put in their order: colours as COLOURS, tags sorted. The tags are checked
     against the tag list in change(), once a tag added in the same change is in it."""
-    path = os.path.normpath(r["file"])
-    if not path.startswith("clean/photos/") or "/" in path[len("clean/photos/"):] or not (BASE_DIR / path).is_file():
-        raise Refused(400, f"{r['file']} isn't a photo in clean/photos")
+    from common.previews import is_photo
+    if not is_photo(r["file"]):
+        raise Refused(400, f"{r['file']} isn't a photo the Photos view lists")
     try:
         rating = int(r["rating"] or 0)
     except ValueError:
@@ -155,8 +155,10 @@ def entry_path(kind, stem):
 
 
 def story_path(kind, name):
-    if kind != "photo_stories" or "/" in name or not (PHOTOS / name).is_file():
-        raise Refused(400, f"{name} isn't a photo in clean/photos")
+    """A photo's story, by the photo's file name (names are unique across the phone's and the Sony's)."""
+    from common.previews import is_photo
+    if kind != "photo_stories" or "/" in name or not any(is_photo(d + name) for d in ("clean/photos/", "clean/sony_jpg/", "clean/sony_raw/")):
+        raise Refused(400, f"{name} isn't a photo the Photos view lists")
     return PHOTO_STORIES / f"{name}.md"
 
 
