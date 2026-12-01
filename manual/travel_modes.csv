@@ -149,9 +149,7 @@ b4457a6f,2025-03-05T20:36,2025-03-06T10:06,cycled,Bir Ghandouz (EH) to Boulenoua
 715cbd61,2025-03-06T10:28,2025-03-06T15:10,cycled,Boulenouar (MR) to Boulenouar (MR)
 7857b231,2025-03-08T09:00,2025-03-08T18:00,cycled,
 f81750bd,2025-03-09T09:00,2025-03-09T18:00,cycled,
-702a190e,2025-03-10T09:00,2025-03-10T16:53,cycled,
 6daaefe3,2025-03-10T16:53,2025-03-11T03:00,train,Iron ore train Nouadhibou to Choum
-5efe0719,2025-03-10T19:32,2025-03-11T09:59,train,
 5046f250,2025-03-11T13:49,2025-03-11T16:46,cycled,Atar (MR) to Atar (MR)
 7c5b9fce,2025-03-12T14:15,2025-03-15T08:14,cycled,Atar (MR) to Atar (MR)
 85f259a1,2025-03-17T10:14,2025-03-17T19:16,cycled,Dar Naim (MR) to Ksar (MR)
@@ -822,3 +820,5 @@ d7b27c3d,2026-08-12T12:00,2026-08-12T16:00,car,
 2c2d507a,2026-08-24T07:00,2026-08-24T16:25,car,Cape town to Kuils River (ZA)
 9c3cabea,2026-08-24T16:25,2026-08-25T01:50,flight,EK771 Cape Town to Dubai
 d3bd8417,2026-08-25T06:35,2026-08-25T20:25,flight,EK434 Dubai to Brisbane
+6d75e7eb,2025-03-10T09:00,2025-03-10T16:53,cycled,Nouadhibou to Nouadhibou (MR)
+057730d9,2025-03-11T08:59,2025-03-11T09:59,cycled,
