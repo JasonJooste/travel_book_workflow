@@ -177,7 +177,7 @@ export function DiaryView({ rest }) {
     <${Queue} items=${shown} selected=${key} onSelect=${select} tabs=${tabs} tab=${tab} setTab=${setTab}
       search=${search} setSearch=${setSearch} empty=${list.loading ? "Loading…" : "None."}
       row=${i => html`<div class="t"><span>${KIND[i.kind]}</span><b>${i.stem}</b><${Pill} status=${i.status} label=${STATUS[i.status]} /></div>
-        <div class="s">${i.date ? fmtDay(i.date) : "no date"}${i.town ? " · " + i.town : ""} · ${i.words} words · ${i.events ?? "no"} events</div>
+        <div class="s">${i.date ? fmtDay(i.date) : "no date"}${i.town ? " · " + i.town : ""} · ${i.words} words${i.duration_min ? ` · ${i.duration_min} min audio` : ""} · ${i.events ?? "no"} events</div>
         ${i.titles.length > 0 && html`<div class="s" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${i.titles.join(" · ")}</div>`}`}
       foot=${html`<kbd>j</kbd>/<kbd>k</kbd> step · <kbd>Ctrl+Enter</kbd> verified · <kbd>u</kbd> undo`} />
     <main class="main">${e ? html`<${EntryPlayer} entry=${e} quotes=${quotes} flash=${flash} key=${key} />`

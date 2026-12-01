@@ -66,7 +66,7 @@ def listing():
     for e in entries():
         record = answer(e) or {}
         out.append({"kind": e["kind"], "stem": e["cache"].stem, "date": e["local_date"], "utc": e["utc"],
-                    "town": e["town"], "country": e["country"], "words": int(e["words"]),
+                    "town": e["town"], "country": e["country"], "words": int(e["words"]), "duration_min": e.get("duration_min", ""),
                     "events": len(record["events"]) if record else None, "status": status(e, record),
                     "titles": [x["title"] for x in record.get("events", [])][:6]})
     return out

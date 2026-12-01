@@ -384,7 +384,7 @@ function Labeller({ rest, data, setData, labels, stories, setStories, put, drain
           <kbd>s</kbd></div>`}
       tabs=${tabs} tab=${tab} setTab=${t => { setTab(t); setAnchor(null); }} search=${search} setSearch=${setSearch}
       row=${row} rowHeight=${ROW} marked=${new Set(selection.length > 1 ? selection : [])}
-      foot=${html`${list.length ? index + 1 : 0} of ${list.length}${selection.length > 1 ? ` · ${selection.length} selected` : ""} · ${problem ? html`<b class="bad">NOT SAVED</b>` : saving ? "saving…" : "saved"}`} />
+      foot=${html`${list.length ? index + 1 : 0} of ${list.length} · ${pool.length ? Math.round(100 * (pool.length - counts.unlabelled) / pool.length) : 0}% labelled${selection.length > 1 ? ` · ${selection.length} selected` : ""} · ${problem ? html`<b class="bad">NOT SAVED</b>` : saving ? "saving…" : "saved"}`} />
     <${Stage} list=${list} index=${index} center=${center}>
       ${problem && html`<div class="unsaved"><b>Not saved: labels have waited ${problem.seconds} s</b>
         ${problem.why ? ` (${problem.why}; trying again every 2 s)` : " (the save queue isn't moving)"}.

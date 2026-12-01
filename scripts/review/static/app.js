@@ -8,6 +8,7 @@ import { PlacesView } from "./views/places.js";
 import { DiaryView } from "./views/diary.js";
 import { TagsView } from "./views/tags.js";
 import { StoryView } from "./views/story.js";
+import { DaysView } from "./views/days.js";
 import { PhotosView } from "./views/photos.js";
 
 const VIEWS = [
@@ -22,6 +23,8 @@ const VIEWS = [
   { key: "tags", label: "Tags", view: TagsView, outputs: ["events"], help: "The tags events can carry." },
   { key: "story", label: "Story", view: StoryView, outputs: [],
     help: "A story beside everything the trip left from its days." },
+  { key: "days", label: "Days", view: DaysView, outputs: [],
+    help: "Every day of the trip with all it left: search by date, place, name or keyword." },
   { key: "photos", label: "Photos", view: PhotosView, outputs: [],
     help: "Every photo, to label for darktable: colours, rating, reject, tags, people and a short story." },
 ];

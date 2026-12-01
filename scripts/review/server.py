@@ -18,7 +18,7 @@ Rebuild button runs the target itself.
                                   a photo's story, together: one step for Undo (see store.py)
   POST /api/undo                  undo the last change; GET /api/changes lists the recent ones
   GET  /api/offsets               the UTC offsets through the trip, for local times on the map
-  GET  /api/route/..., /api/stays/..., /api/places, /api/diary/..., /api/tags/..., /api/story/...
+  GET  /api/route/..., /api/stays/..., /api/places, /api/diary/..., /api/tags/..., /api/story/..., /api/days/...
                                   each view's data: see the modules in scripts/review/api/
   GET  /api/thumb?f=clean/photos/X  a small JPEG of a photo or video, made once into processing/thumbs
   GET  /api/preview?f=clean/photos/X&v=NAME  a photo's preview (make previews), cached for good
@@ -47,7 +47,7 @@ sys.path.insert(0, str(HERE))
 
 import status  # noqa: E402
 import store  # noqa: E402
-from api import diary, photos, places, route, stays, story  # noqa: E402
+from api import days, diary, photos, places, route, stays, story  # noqa: E402
 from common import previews  # noqa: E402
 from repo import BASE_DIR, CLEAN, COMPRESSED  # noqa: E402
 from settings import settings  # noqa: E402
@@ -169,6 +169,10 @@ def api(method, path, query, body, headers):
     modules = {"route": route, "stays": stays, "places": places, "diary": diary, "tags": diary}
     if head in modules:
         out = modules[head].handle(method, parts if head in ("diary", "tags") else rest, query, body)
+        if out is not None:
+            return out
+    if head == "days":
+        out = days.handle(method, rest, query, body)
         if out is not None:
             return out
     if head == "story":
