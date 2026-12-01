@@ -54,6 +54,6 @@ Both were tested and one fell short. The next day was a climb without end. Windi
 
 The next day was straight-up brutality. A single, unending climb of 1200m, with an average gradient of 4% {{true?}}. It just didn't stop and neither did I. Neither did the traffic. This was the main road to the tiny country of Andorra, perched on the mountains between Spain and France. I briefly considered a detour to cross the border, but my legs were already cooked and I'm not really into stamp collecting. 
 
-At altitude, an annoyance poked its head in the fresh mountain air. Stopping even briefly sucked all the heat from my body, so even for a brief stop, I needed to stack on layers. When, I moved again, the layers came off slowly. Descents were a shiver-fest. Ascending, I'd have rather been naked {{funny}}. A level of logistics that I thought I'd left well behind me on my world tour. 
+At altitude, an annoyance poked its head in the fresh mountain air. Stopping even briefly sucked all the heat from my body, so even for a brief stop, I needed to stack on layers. When, I moved again, the layers came off slowly. Descents were a shiver-fest. Ascending, I'd have rather been naked {{funny}}. A level of logistics that I thought I'd left well behind me on my world tour. {{something about wringing out my shirt}}
 
-
+I rolled into a town called Puigcerda, but something felt strange. The signs looked different. The characters on the words had gotten more foreign. I'd crossed the border to Spain without noticing. So Schengen. I camped out in a field that night and 
