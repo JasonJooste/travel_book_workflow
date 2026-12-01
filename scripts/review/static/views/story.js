@@ -111,7 +111,7 @@ export function StoryView({ rest }) {
   let side = html`<div class="empty">Pick a photo, an entry or a day to see it here.</div>`;
   if (pick && pick.type === "photo" && d) {
     const p = d.photos[pick.i];
-    side = html`<div><img src=${photoUrl(p.show)} style="max-width:100%;border-radius:6px" />
+    side = html`<div><img src=${p.view || photoUrl(p.show)} style="max-width:100%;border-radius:6px" />
       <${Facts} facts=${{ day: fmtDay(p.local_date), time: p.local_time, town: `${p.town} ${p.country}`, "placed by": p.position_source.replace(/_/g, " "),
         "timed by": p.time_source.replace(/_/g, " "), file: p.file, ignored: p.ignored }} /></div>`;
   }

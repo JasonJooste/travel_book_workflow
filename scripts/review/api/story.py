@@ -273,8 +273,11 @@ def gather(name, pad):
     meta = story(name)
     if not meta["start"]:
         raise Refused(400, f"{name}: {meta['problem'] or 'no Start time and Stop time in its plan'}")
-    first = date.fromisoformat(meta["start"]) - timedelta(days=pad)
-    last = date.fromisoformat(meta["stop"]) + timedelta(days=pad)
+    return gather_span(date.fromisoformat(meta["start"]) - timedelta(days=pad),
+                       date.fromisoformat(meta["stop"]) + timedelta(days=pad), pad, meta)
+
+def gather_span(first, last, pad=0, meta=None):
+    """Everything the dashboard shows for the days first..last (dates); meta is their story, if any."""
     inside = lambda d: bool(d) and first.isoformat() <= d <= last.isoformat()
     off, missing = offsets(), []
     # Wide enough for any time zone: points are kept by their own local day
@@ -352,17 +355,24 @@ def gather(name, pad):
     photos, skipped, edited, camera = [], ignored(), exported(), camera_times()
     if not (LOCATED / "photos.csv").exists():
         missing.append("processing/located/photos.csv (make locate)")
-    for r in index("photos"):
+    shots = index("photos") + index("sony")
+    jpgs = {Path(r["file"]).stem for r in shots if r["file"].lower().endswith(".jpg") and "/sony_" in r["file"]}
+    for r in shots:
         if not inside(r["local_date"]):
             continue
-        local = camera.get(r["file"]) or (
+        sony = r["file"].startswith("clean/sony_")
+        if sony and r["file"].lower().endswith(".arw") and Path(r["file"]).stem in jpgs:
+            continue  # its JPG stands for it
+        local = camera.get(r["file"]) or r.get("camera_local", "")[11:16] or (
             off.local(utc(r["utc"]), *latlon(r)).strftime("%H:%M") if r["utc"] else "")
         name_ = Path(r["file"]).name
         photos.append({**{k: r[k] for k in ("file", "utc", "local_date", "lat", "lon", "town", "country",
                                             "position_source", "kind", "time_source")},
                        "local_time": local,
                        "show": f"{PHOTOS}/darktable_exported/{name_}" if name_ in edited else r["file"],
-                       "edited": name_ in edited, "ignored": skipped.get(r["file"])})
+                       "edited": name_ in edited, "ignored": skipped.get(r["file"]),
+                       "camera": "sony" if sony else "phone",
+                       "view": f"/api/preview?f={quote(r['file'])}" if sony else ""})
         d = days[r["local_date"]]
         d["photos"] += 1
         if r["town"]:
