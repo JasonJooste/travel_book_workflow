@@ -28,3 +28,6 @@ __pycache__/
 
 # Earlier versions of manual/ files, kept by the review app for Undo: git has the history
 /manual/.history/
+
+# The final product: the book
+book.pdf
