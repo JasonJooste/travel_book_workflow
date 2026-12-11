@@ -1,0 +1,3 @@
+id,first,last,shift,local,note
+1,DSC08529,DSC08999,-780,shift,"Fixed by hand before (+3773 days, +14 h): its minutes were left. Camera clock 13 minutes fast, taken as constant (DSC09510 vs DSC09512, set against the phone on 2025-02-15)"
+2,DSC09000,DSC09511,326036820,zone,Camera clock still at 2014: +3773 days and +14 h (as DSC08529 on) less 13 minutes fast (as row 1); local time from where the shot was
