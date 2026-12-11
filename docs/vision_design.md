@@ -29,6 +29,7 @@ Personal project
 | Claude | 2026-11-23 | First version: the refactor of ../travel_book (phase v1) | 1.0 |
 | Claude | 2026-11-25 | Photo labelling: photo_labels.csv, photo_stories/, sidecars, previews, tag groups (D-019 to D-023) | 1.1 |
 | Claude | 2026-11-26 | The Sony camera's photos (D-024) | 1.2 |
+| Claude | 2026-12-02 | The finished products in data/out/: the book and the helpers (D-025) | 1.3 |
 
 ## 1. Introduction
 
@@ -153,14 +154,16 @@ The OSM data and Valhalla tiles (about 25 GB), the compressed audio (1.5 GB), Wh
   clean/photos -> processing/previews/ (previews.py: screen-size and thumbnail JPEGs)  make previews
   manual/photo_labels.csv + clean/photos/*.xmp -> processing/sidecars/ (sidecars.py)  make sidecars
   review app (scripts/review/): reads processing/, writes manual/        make review
-  clean/stories -> processing/story_tex -> book.pdf                      make book
+  clean/stories -> processing/story_tex -> data/out/book.pdf             make book
+  manual/photo_labels.csv (yellow) + located/ + manual/photo_stories/
+    -> data/out/helpers/<date>_<time>_<town>/, index.csv (helpers.py)    make helpers
   ```
-- More Information: Implements R-FUNC-DATA-001 to 004, R-FUNC-LOC-001 to 006, R-FUNC-DIARY-001 to 003, R-FUNC-BOOK-001 to 003, R-FUNC-DATA-005, R-MAINT-002, R-REL-002, R-REL-003 (build_clean refuses while a mount is down), R-COST-001 (the paid outputs are in KEEP). The Makefile header lists every output. Decisions D-002, D-003, D-013, D-014, D-019, D-022.
+- More Information: Implements R-FUNC-DATA-001 to 004, R-FUNC-LOC-001 to 006, R-FUNC-DIARY-001 to 003, R-FUNC-BOOK-001 to 003, 005, R-FUNC-DATA-005, R-MAINT-002, R-REL-002, R-REL-003 (build_clean refuses while a mount is down), R-COST-001 (the paid outputs are in KEEP). The Makefile header lists every output. Decisions D-002, D-003, D-013, D-014, D-019, D-022, D-025.
 
 - ID: 002-layout
 - Title: Where everything is
 - Viewpoint: Physical, Composition
-- Representation: raw/ (only read here; the Komoot downloads write to the directories it's mounted from, outside the repo, as SRS C-1 allows), clean/ (built), manual/ (the author's answers, in git, history in manual/.history), processing/ (built; KEEP spares the slow and paid parts), scripts/ (one script per step; common/ helpers; cleaners/ and index/ plugins; review/ the app), settings.yaml (every tunable), story_plans/, notes/, book.tex.
+- Representation: raw/ (only read here; the Komoot downloads write to the directories it's mounted from, outside the repo, as SRS C-1 allows), clean/ (built), manual/ (the author's answers, in git, history in manual/.history), processing/ (built; KEEP spares the slow and paid parts), scripts/ (one script per step; common/ helpers; cleaners/ and index/ plugins; review/ the app), settings.yaml (every tunable), story_plans/, notes/, book.tex, data/out/ (the finished products: book.pdf, helpers/; D-025).
 - More Information: Paths are constants in scripts/repo.py (D-004). Implements R-MAINT-001, R-FUNC-DATA-003, R-INT-001, R-SEC-001, R-REL-001. Decisions D-004, D-011, D-012, D-015 (secrets).
 
 - ID: 003-manual-files
@@ -344,6 +347,13 @@ The OSM data and Valhalla tiles (about 25 GB), the compressed audio (1.5 GB), Wh
 - Options: Leave them out; add them to located/photos.csv; place them in an output of their own.
 - Outcome: An output of their own, located/sony.csv, from SonyDateTime2 as UTC and the track: they have no GPS, so they'd add nothing to the route or stays, and the phone's outputs stay identical to the old project's (R-MAINT-003). A shot is a JPG and its same-name raw: it's labelled once, and make sidecars writes both sidecars. The raws are linked into clean/ (no copy), never read but for the preview embedded in those with no JPG.
 - More Information: Meets R-FUNC-LOC-006, R-FUNC-DATA-005, R-FUNC-REV-011.
+
+- ID: D-025
+- Title: The finished products go in data/out/, where a helper's .posted is the author's
+- Context: book.pdf sat at the repo's root. The helper posts are meant to be picked up by hand and posted online, one directory at a time, and the author needs to note which went up.
+- Options: Keep the products at the root, or in processing/; a data/out/ directory for them. For the posted mark: a column in a manual/ table; a file in each post's directory.
+- Outcome: data/out/ holds what's made to be read or posted: book.pdf and helpers/. It's ignored by git but for each helper's .posted, which is the author's and so is tracked: there only once the helper is posted, touched in by the author, its creation date the date posted (a date written inside would be one more thing to type); make helpers never makes, changes or deletes one, carries it to a renamed directory, and make clean and make purge leave it. A file beside the photos is what the author sees while posting, where a manual/ row would be one more place to look.
+- More Information: Meets R-FUNC-BOOK-001, R-FUNC-BOOK-005.
 
 
 - ID: D-017

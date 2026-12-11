@@ -14,7 +14,8 @@ borrows the old project's packages, for want of disk). Photo labelling (v1-photo
 R-FUNC-REV-102, 103, R-FUNC-DATA-101, R-FUNC-MIG-102, R-FUNC-DIARY-102, R-PERF-102): built and
 tested and committed (1a14fde); the Sony camera's photos (R-FUNC-DATA-102, R-FUNC-LOC-103,
 R-FUNC-REV-104): built and tested; remaining, the author's: merging processing/tag_draft.csv into manual/tags.csv, and the
-first copy of the sidecars into darktable.
+first copy of the sidecars into darktable. The helpers (v1-helpers: R-FUNC-BOOK-101) and the book in
+data/out/: built and tested.
 
 ## Table of Contents
 <!-- TOC -->
@@ -31,6 +32,7 @@ first copy of the sidecars into darktable.
 |------|------|--------------------|---------|
 | Claude | 2026-11-24 | First version, with the phase's results | 1.0 |
 | Claude | 2026-11-25 | Photo labelling: the Photos view, its stories, the sidecars, the import, the tag groups | 1.1 |
+| Claude | 2026-12-02 | The helpers, ready to post (R-FUNC-BOOK-101); the book in data/out/ | 1.2 |
 
 ## 1. Introduction
 
@@ -128,7 +130,7 @@ Every requirement below is in v1.
 
 - ID: R-FUNC-REV-102
 - Title: Labelling a photo (details R-FUNC-REV-011)
-- Statement: The Photos view shall list every photo under clean/photos (videos left out, D-104) in time order, at first only those of the trip's days (settings `trip`, by local date, or the camera's for a photo make locate didn't place; a switch shows every photo), with tabs all, unlabelled, rejected, story and one per colour, counted within it, and show the selected one large with its labels, local time and place (from processing/located/) as fields. The pickers filter the tag list as you type, by its letters in order anywhere in a tag (bf and b_f find bike_fix), initials and runs of letters first, the people group alone for p, the writing groups (story, blog) first for t; Enter toggles the highlighted tag on the photo. A name not in the list offers to add it, with its group (people for p, photo by default for t) and an optional description, then puts it on the photo.
+- Statement: The Photos view shall list every photo under clean/photos (videos left out, D-104) in time order, at first only those of the trip's days (settings `trip`, by local date, or the camera's for a photo make locate didn't place; a switch shows every photo), with tabs all, unlabelled, rejected, story and one per colour, counted within it, and a colour filter, a button per colour stepping through neutral, must match and must not match as in darktable, with a button for every rule holding (and) or any one (or), and show the selected one large with its labels, local time and place (from processing/located/) as fields. The pickers filter the tag list as you type, by its letters in order anywhere in a tag (bf and b_f find bike_fix), initials and runs of letters first, the people group alone for p, the writing groups (story, blog) first for t; Enter toggles the highlighted tag on the photo. A name not in the list offers to add it, with its group (people for p, photo by default for t) and an optional description, then puts it on the photo.
 - Acceptance Criteria: Every label is in manual/photo_labels.csv at once, through store.change(); u takes back the last photo's labels.
 - Verification Method: Demonstration
 
@@ -156,12 +158,12 @@ Every requirement below is in v1.
 
 - ID: R-FUNC-LOC-103
 - Title: The Sony photos placed (details R-FUNC-LOC-006, vision D-024)
-- Statement: make locate shall write processing/located/sony.csv: each Sony shot on the trip's days (its JPG, or its raw where there's no JPG) with its UTC time from SonyDateTime2, local date and place, as photos.csv has them; photos.csv, audio.csv, written.csv and blog.csv shall be as before.
+- Statement: make locate shall write processing/located/sony.csv: each Sony shot on the trip's days (its JPG, or its raw where there's no JPG) with its UTC time from SonyDateTime2, local date and place, as photos.csv has them; photos.csv, audio.csv, written.csv and blog.csv shall be as before. Where manual/sony_clock.csv says the camera's clock was wrong for a run of shots (by file number), it shall correct their UTC by the row's shift, and their local time by it or from the corrected UTC and place; the index keeps what the camera wrote.
 - Verification Method: Test
 
 - ID: R-FUNC-REV-104
 - Title: The Sony photos in the Photos view (details R-FUNC-REV-102)
-- Statement: The Photos view shall list the Sony shots among the phone's photos in time order, one per shot, shown from its JPG or, where it has none, from the preview embedded in its raw; a switch (s) shall show the phone's, the Sony's or both. A shot's labels go to both its files' sidecars.
+- Statement: The Photos view shall list the Sony shots among the phone's photos in time order, one per shot, shown from its JPG or, where it has none, from the preview embedded in its raw; there is no switch for the source. A shot's labels go to both its files' sidecars.
 - Verification Method: Demonstration
 
 - ID: R-FUNC-MIG-102
@@ -173,6 +175,12 @@ Every requirement below is in v1.
 - ID: R-FUNC-DIARY-102
 - Title: The events don't see the new groups (details R-FUNC-DIARY-003, R-FUNC-DIARY-101)
 - Statement: With the grouped tags.csv, make events' prompt and its hash shall be as before, and events.csv unchanged.
+- Verification Method: Test
+
+- ID: R-FUNC-BOOK-101
+- Title: The helpers, ready to post (details R-FUNC-BOOK-005, vision D-025)
+- Statement: make helpers shall group the helper photos (yellow in manual/photo_labels.csv, not rejected) that make locate placed, a photo joining a group when it was taken within helpers.cluster_minutes (10) of the group's first, and write each group to data/out/helpers/<local date>_<HHMM>_<town>/: its photos, a Sony raw with no JPG as its preview; story.md, the photos' stories in time order, where any has one; never a .posted: the author touches it in once the group is posted, and make helpers shall never make, change or delete one. data/out/helpers/index.csv shall list each group's directory, local date and time, town, country, photo count and files, best rating, tags, the story's words, characters and paragraphs, and the date posted: the earlier of .posted's creation and modification dates (so touch -d can set an earlier one), empty where there's none. A directory no longer made shall be removed unless it holds a .posted; a renamed group shall take the .posted of the directory that held its photos.
+- Acceptance Criteria: Run twice, the second copies nothing; a .posted survives a renamed directory, with its date, and make clean.
 - Verification Method: Test
 
 ### 3.3 Quality of Service
@@ -224,8 +232,10 @@ As the vision §3.6: no prompt changes in v1 (D-014).
 | R-FUNC-DIARY-102 | test | events.py --limit 0: hash and events.csv | Passed | hash 467aedd6b63b before and after the groups; events.csv identical but for one recording's lat, lon, from a known place added meanwhile (5e90320d) |
 | R-FUNC-LOC-101 with sidecars in clean/ (vision D-020) | test | make clean-data, index, locate: diff against before | Passed | locate's four outputs identical with the sidecars dropped and linked, on the same route and places (make route itself fails here: valhalla.json still names the old project directory) |
 | R-FUNC-REV-102: the trip only | demonstration | the switch and a in a browser | Passed | 5,224 of 5,579 photos in the trip's days; a shows all and back; a 2021 photo opened by its URL stays shown until you step off it |
+| R-FUNC-REV-104 (source switch removed), R-FUNC-REV-102 (colour filter) | demonstration | the Photos view in headless Chrome, clicking the filter | Passed | no camera buttons or s key; each click stepped a colour neutral, must match (yellow: 20 of 9,964 in the trip, the photo you're on kept in the list), must not match (9,944); with green must match as well, AND gave 285 (green), OR the same 9,944 as yellow alone; back to neutral gave all 9,964 again |
 | R-FUNC-DATA-102, R-FUNC-LOC-103, R-FUNC-REV-104 | test, demonstration | make clean-data, index, locate, previews, sidecars; the view in a browser | Passed | 8,626 Sony files indexed (4,374 JPGs, 4,252 raws; 2 without SonyDateTime2); located/sony.csv 4,739 shots (57 unplaced), photos, audio, written and blog identical; 10,322 photos in the view (369 raw-only, from their 1920 × 1080 embedded preview, turned as the raw says); s shows both (9,964 in the trip's days), the phone's (5,224) or the Sony's (4,740); a Sony shot's labels reach its JPG's new sidecar and its raw's (darktable's history and its green kept) |
 | R-PERF-102 | test | performance.now() from key to the photo shown, held j included | Passed | headless Chrome on this machine, key to the next frame: stepping 10 ms median, 28 ms max at a labelling pace (held: 14 ms median, 61 ms max); a label 11 ms median, 20 ms max; the view open in 1.0 to 1.4 s once the server has read the list (D-110) |
+| R-FUNC-BOOK-101, R-FUNC-BOOK-001 in data/out/ | test | make helpers twice; a .posted touched in (touch -d 2026-11-30), its directory renamed and index.csv edited to match, run again; make book | Passed | 196 helper photos in 155 directories (124 of one photo, 24 of 2, 5 of 3, 2 of 4), 14 with a story (1 to 150 words); one photo left out, PANO_20240907_192857.jpg, which has no EXIF time; the second run copied nothing; the .posted moved to the renamed directory, dated 2026-11-30 in index.csv; an orphan directory with a .posted kept and reported, one without removed; make book wrote data/out/book.pdf |
 
 ## 5. Appendixes
 

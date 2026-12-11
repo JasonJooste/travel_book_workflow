@@ -114,8 +114,11 @@ a day to see it on the right.
 
 Every photo, the phone's (`clean/photos`, not the videos) and the Sony camera's, in time order, to
 label for darktable. A Sony shot is one item: its JPG, or for a raw with no JPG the preview embedded
-in the raw; its labels go to both its JPG's and its raw's sidecar. **Camera** (`s` steps through
-both, phone, Sony) shows one camera's only. The list is a
+in the raw; its labels go to both its JPG's and its raw's sidecar. **Colours** (a row of five circles
+under it) filters the list as darktable's does: click a colour to step it from either (an outline)
+to must have it (filled) to must not have it (crossed out) and back; the ∧ beside them says every
+rule must hold (and), and ∨ (click it) that any one is enough (or). It combines with the tabs and the
+search. The list is a
 filmstrip with each photo's rating and colours; tabs show the unlabelled, the rejected, those with a
 written story (✎) and each colour, by its name. **The trip only** (on at first; `a` switches it) keeps the photos of the
 trip's days, `trip.start` to `trip.end` in settings.yaml, by their local date (the camera's, for
@@ -135,7 +138,6 @@ labels, tags, people and story.
 | `w` | the photo's story: `Ctrl+Enter` or `Esc` saves it and closes, an emptied box removes it, more than 500 words isn't saved |
 | `n` | the next photo with no label |
 | `a` | the trip only, or every photo |
-| `s` | both cameras, the phone only, the Sony only |
 | `u` | undo: a photo's labels undo together |
 
 Labels save as you press, behind the page (the list's foot says **saving…** until they're in

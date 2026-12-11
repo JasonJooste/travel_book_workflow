@@ -38,6 +38,7 @@ Personal project
 |------|------|--------------------|---------|
 | Claude | 2026-11-23 | First version: the refactor of ../travel_book into this template (phase v1) | 1.0 |
 | Claude | 2026-11-26 | The Sony camera's photos: located, labelled, their raws' sidecars written too (D-024) | 1.2 |
+| Claude | 2026-12-02 | The finished products in data/out/ (R-FUNC-BOOK-001); the helpers, ready to post (R-FUNC-BOOK-005; D-025) | 1.3 |
 | Claude | 2026-11-25 | Photo labelling, short stories and darktable sidecars (R-FUNC-REV-011, R-FUNC-DATA-005, R-PERF-002); tag groups (R-FUNC-DIARY-003, R-FUNC-REV-008); sidecars linked into clean/ (R-FUNC-DATA-001) | 1.1 |
 
 ## 1. Introduction
@@ -143,7 +144,7 @@ review at a time, with the keyboard. Accuracy of the record matters more than sp
 | R-FUNC-LOC-001 to 006 | v1 |
 | R-FUNC-DIARY-001 to 003 | v1 |
 | R-FUNC-REV-001 to 011 | v1 |
-| R-FUNC-BOOK-001 to 003 | v1 |
+| R-FUNC-BOOK-001 to 003, 005 | v1 |
 | R-FUNC-BOOK-004 (photos and maps in the book) | Vision |
 | R-UI-001 to 004, R-INT-001, R-PERF-001, 002 | v1 |
 | R-SEC-001, R-REL-001 to 003, R-MAINT-001 to 003, R-COST-001 | v1 |
@@ -325,7 +326,7 @@ None.
 
 - ID: R-FUNC-BOOK-001
 - Title: Book
-- Statement: make book shall build book.pdf from book.tex and the cleaned stories.
+- Statement: make book shall build data/out/book.pdf from book.tex and the cleaned stories.
 - Verification Method: Test
 
 - ID: R-FUNC-BOOK-002
@@ -342,6 +343,12 @@ None.
 - Title: Photos and maps in the book
 - Statement: The book should be able to place a story's photos and a map of its route.
 - Verification Method: Demonstration
+
+- ID: R-FUNC-BOOK-005
+- Title: The helpers, ready to post
+- Statement: make helpers shall put the helper photos (the yellow colour label), grouped by the few minutes they were taken in, each group with its photos' stories, in a directory of its own under data/out/helpers/, where a file the author adds once it's posted marks it, with its date, and list them all with each story's length.
+- Rationale: The people who helped on the way are posted online one at a time, with their story.
+- Verification Method: Test
 
 ### 3.3 Quality of Service
 
@@ -503,6 +510,7 @@ A model or prompt change makes answers stale; make events ARGS=--redo-stale redo
 | R-FUNC-BOOK-002 | test | make counts | Passed | |
 | R-FUNC-BOOK-003 | test | progress.py --period all against words_written.py | Passed | v1 §4 |
 | R-FUNC-BOOK-004 | demonstration | | Not started | Vision |
+| R-FUNC-BOOK-005 | test | make helpers | Passed | v1 §4 |
 | R-PERF-001 | test | request times against the warm server | Passed | v1 §4 |
 | R-PERF-002 | test | timings taken in the page | Not started | v1 §4 |
 | R-SEC-001 | inspection | settings.py, server.py (127.0.0.1, served paths) | Passed | |

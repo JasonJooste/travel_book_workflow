@@ -187,6 +187,10 @@ photos:
   # What each colour label means to you: the Photos view shows these names (the sidecars keep darktable's colours)
   colour_names: {red: not for the trip, yellow: helper, green: beautiful, blue: story, purple: selfie-project}
 
+# make helpers: the helper photos (the yellow label) in one directory per helper, in data/out/helpers/
+helpers:
+  cluster_minutes: 60    # a photo taken within this of a group's first photo is the same helper
+
 # manual/tags.csv: each tag is in one of these groups. make events gives Claude the story group only;
 # the Photos view lists story and blog first, and its people picker shows people only
 tags:

@@ -13,8 +13,10 @@ and places each file in time and space. Writes, in processing/located:
   blog.csv     every blog post, which have no date, and every Komoot description on the trip's days,
                at the start of its ride
   sony.csv     the Sony camera's shots on the trip's days: each JPG, and each raw with no JPG (vision
-               D-024). Its UTC is SonyDateTime2, its local date DateTimeOriginal's; it has no GPS, so
-               it's placed like a phone photo without any, and nothing else is placed from it
+               D-024). Its UTC is SonyDateTime2, its local date DateTimeOriginal's, both corrected
+               where manual/sony_clock.csv says its clock was wrong (time_source sony_utc_fixed);
+               it has no GPS, so it's placed like a phone photo without any, and nothing else is
+               placed from it
 
 Each row has file, utc, local_date, lat, lon, town, country and position_source. Positions are,
 best first: the file's own GPS (photo_gps); the GPS point (track or photo) nearest in time, if
@@ -32,6 +34,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from common import photos as photo_index
+from common import sony_clock
 from common.tables import read_rows, write_rows
 from common.times import parse, place_time, stamp
 from common.towns import Towns
@@ -129,18 +132,43 @@ def sony_shots():
     return [r for r in rows if Path(r["file"]).suffix.lower() == ".jpg" or Path(r["file"]).stem not in jpgs]
 
 
-def sony_rows(places):
+def sony_rows(places, offsets):
+    """The Sony's shots, with the camera's clock errors corrected (manual/sony_clock.csv)."""
+    clock = sony_clock.read()
+    shots = sony_shots()
+    # A shot with no SonyDateTime2 takes the UTC of one with the same camera time that has it
+    # (DSC09511 from DSC09510), where the table covers it
+    utcs = {r["taken"]: r["utc"] for r in read_rows(INDEX / "sony.csv") if r["utc"] and r["taken"]}
     out = []
-    for r in sony_shots():
+    for r in shots:
+        if not r["utc"] and sony_clock.find(clock, Path(r["file"]).name):
+            r = {**r, "utc": utcs.get(r["taken"], "")}
         if not (r["utc"] and r["taken"]):
             continue
         utc = datetime.fromisoformat(r["utc"]).replace(tzinfo=timezone.utc)
-        day = datetime.fromisoformat(r["taken"]).date()
+        camera = datetime.fromisoformat(r["taken"])
+        fix = sony_clock.find(clock, Path(r["file"]).name)
+        if fix:
+            shift, local_by, _ = fix
+            utc += shift
+            if local_by == "zone":
+                camera = zoned_local(places, offsets, utc)
+            else:
+                camera += shift
+        day = camera.date()
         if not settings.trip.start <= day <= settings.trip.end:
             continue
         out.append({**places.row(r["file"], utc, day, places.find(utc, day)), "kind": "photo",
-                    "time_source": "sony_utc", "camera_local": r["taken"]})
+                    "time_source": "sony_utc_fixed" if fix else "sony_utc", "camera_local": camera.isoformat()})
     return sorted(out, key=lambda r: r["utc"])
+
+
+def zoned_local(places, offsets, utc):
+    """Local time of a UTC time without a position: by the offsets nearest in time, or where those are
+    days away, by the time zone of where the track puts it (as photo_index.timed does)."""
+    where = places.find(utc, utc.date())
+    zone = places.zone(where) if offsets.far(utc) else None
+    return offsets.local(utc, zone)
 
 
 def transcript(stem):
@@ -227,7 +255,7 @@ def main():
              ["date_source", "duration_min", "transcript", "transcript_source", "language", "words"]),
             ("written", written_rows(places), ["words"]),
             ("blog", blog_rows(places), ["kind", "words"]),
-            ("sony", sony_rows(places), ["kind", "time_source", "camera_local"])):
+            ("sony", sony_rows(places, offsets), ["kind", "time_source", "camera_local"])):
         n = write_rows(LOCATED / f"{name}.csv", PLACE + extra, found)
         print(f"{rel(LOCATED / name)}.csv: {n} rows")
 

@@ -233,6 +233,10 @@ class Photos(Section):
     colour_names: dict[Literal["red", "yellow", "green", "blue", "purple"], str]
 
 
+class Helpers(Section):
+    cluster_minutes: float
+
+
 class Tags(Section):
     groups: list[str]
 
@@ -274,6 +278,7 @@ class Settings(BaseSettings):
     events: Events
     review: Review
     photos: Photos
+    helpers: Helpers
     tags: Tags
     writing: Writing
 

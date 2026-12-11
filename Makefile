@@ -29,7 +29,8 @@
 #                                             holds the ones that are fine              (make check)
 #     index + track + places + route       -> processing/located/: photos, audio, written, blog:
 #                                             when and where each was made; sony: the Sony
-#                                             camera's shots, from its UTC clock       (make locate)
+#                                             camera's shots, from its UTC clock, as
+#                                             corrected by manual/sony_clock.csv      (make locate)
 #
 #   The diary:
 #     clean/diary/audio -> processing/audio/<stem>.ogg, small, for upload           (make audio)
@@ -54,8 +55,15 @@
 #                  -> processing/sidecars/: the darktable sidecars whose labels you changed, and
 #                     copy.sh, which copies them beside the photos: you run it  (make sidecars)
 #
+#   The finished products, in data/out/:
+#     clean/stories/<name>.md -> processing/story_tex/<name>.tex -> data/out/book.pdf  (make book)
+#     the helper photos (yellow) in manual/photo_labels.csv, located/, manual/photo_stories/
+#                  -> data/out/helpers/<date>_<time>_<town>/: a helper's photos taken within
+#                     helpers.cluster_minutes, and story.md. Touch .posted in one once it's online
+#                     (yours, in git: the date it's made is the date posted); index.csv lists them
+#                     all, with each story's length and the date posted          (make helpers)
+#
 #   The book:
-#     clean/stories/<name>.md -> processing/story_tex/<name>.tex -> book.pdf          (make book)
 #     the Words column of story_plans/*.csv, from clean/stories                     (make counts)
 #     raw/stories/.<name>.md.replay -> words written and time to finish     (make progress, with
 #                                      PERIOD=day|week|month|all and a chart)
@@ -81,7 +89,8 @@
 #
 #   Your answers are in manual/, tracked in git: no make target removes them.
 #   make clean removes what's quick to rebuild. make purge removes everything in
-#   clean/ and processing/, including the slow outputs listed in KEEP.
+#   clean/, processing/ and data/out/, including the slow outputs listed in KEEP,
+#   but not the .posted files in data/out/helpers/: they're yours, in git.
 #
 # Hidden files are ignored throughout. Whitespace in raw/ names becomes _ in clean/.
 
@@ -97,7 +106,7 @@ PY   := $(VENV)/bin/python
 
 .PHONY: all help hooks venv apt mounts mount unmount mount-status secret clean-data index clean purge \
   track osm places stays route check locate audio transcripts transcripts-pilot transcripts-remote \
-  languages events review previews sidecars book counts progress fetch-komoot fetch-meta geonames
+  languages events review previews sidecars book helpers counts progress fetch-komoot fetch-meta geonames
 .DELETE_ON_ERROR:
 
 all: locate counts book
@@ -210,7 +219,8 @@ processing/route/findings.json: processing/route/route.csv manual/dismissed.csv 
 locate: processing/located/audio.csv
 
 processing/located/audio.csv: processing/route/route.csv processing/places/places.csv scripts/locate.py $(COMMON) \
-    $(wildcard processing/asr/*/*.json) $(wildcard processing/index/sony.csv)
+    $(wildcard processing/asr/*/*.json) $(wildcard processing/index/sony.csv) \
+    $(wildcard manual/sony_clock.csv)
 	$(PY) scripts/locate.py
 
 # Transcription; each skips what's done, so it can be stopped and run again
@@ -254,7 +264,7 @@ sidecars: | index
 STORIES := $(patsubst raw/stories/%.md,processing/story_tex/%.tex,$(wildcard raw/stories/*.md))
 LATEX := xelatex -interaction=nonstopmode -halt-on-error -output-directory=processing/book_tex
 
-book: book.pdf
+book: data/out/book.pdf
 
 clean/stories/%.md: raw/stories/%.md scripts/cleaners/stories.py scripts/cleaners/_story_text.py | $(VENV)/.installed
 	@$(PY) scripts/build_clean.py
@@ -264,12 +274,16 @@ processing/story_tex/%.tex: clean/stories/%.md
 	pandoc --from markdown --to latex --wrap preserve --output $@ $<
 
 # Twice, so the table of contents catches up; on failure show the log's error
-book.pdf: book.tex $(STORIES)
-	@mkdir -p processing/book_tex
+data/out/book.pdf: book.tex $(STORIES)
+	@mkdir -p processing/book_tex $(@D)
 	@echo "xelatex book.tex"
 	@$(LATEX) book.tex >/dev/null && $(LATEX) book.tex >/dev/null \
 	  || { grep -A5 '^!' processing/book_tex/book.log; exit 1; }
 	@cp processing/book_tex/book.pdf $@
+
+# The helpers, ready to post. Keeps each .posted, yours
+helpers: | $(VENV)/.installed
+	$(PY) scripts/helpers.py
 
 counts: clean-data
 	@$(PY) scripts/counts.py
@@ -290,9 +304,10 @@ fetch-meta: | $(VENV)/.installed
 KEEP := osm geonames asr audio events thumbs previews story
 
 clean:
-	rm -rf clean book.pdf
+	rm -rf clean data/out/book.pdf
 	find processing -mindepth 1 -maxdepth 1 $(KEEP:%=-not -name %) -exec rm -rf {} + 2>/dev/null || true
 
-# Remove everything, kept outputs included
+# Remove everything, kept outputs included, but not the .posted in data/out/helpers: yours
 purge:
-	rm -rf clean processing book.pdf
+	rm -rf clean processing
+	find data/out -type f -not -name .posted -delete 2>/dev/null || true

@@ -198,7 +198,16 @@ table.grid td.num { text-align: right; font-variant-numeric: tabular-nums; }
 .stage .unsaved { position: absolute; top: 0; left: 0; right: 0; z-index: 5; background: var(--bad); color: #fff;
   padding: 10px 14px; font-size: 15px; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
 .queue .foot .bad { color: var(--bad); }
-.triponly .cambtn { padding: 0 8px; font-size: 12px; }
-.triponly .cambtn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+/* The colour filter, as darktable's: an outline (either), filled (must have it), crossed out (must not) */
+.colourfilter { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.colourfilter .cf { position: relative; width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 2px solid var(--c);
+  background: transparent; cursor: pointer; }
+.colourfilter .cf.neutral { opacity: .55; }
+.colourfilter .cf.in { background: var(--c); }
+.colourfilter .cf.out { background: transparent; }
+.colourfilter .cf.out::after { content: ""; position: absolute; left: -3px; right: -3px; top: 50%; height: 2px; margin-top: -1px;
+  background: var(--c); transform: rotate(-45deg); }
+.colourfilter .cfop { min-width: 26px; padding: 0 6px; font-size: 15px; font-weight: 700; line-height: 18px; }
+.colourfilter .cfop.idle { opacity: .5; }
 .queue li .cam { color: var(--accent); font-size: 11px; flex: none; }
 .queue li .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

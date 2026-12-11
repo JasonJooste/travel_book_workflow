@@ -36,6 +36,7 @@ DISMISSED_CSV = MANUAL / "dismissed.csv"
 IGNORED_PHOTOS_CSV = MANUAL / "ignored_photos.csv"
 REVIEWED_EVENTS = MANUAL / "events"
 TAGS_CSV = MANUAL / "tags.csv"
+SONY_CLOCK_CSV = MANUAL / "sony_clock.csv"
 PHOTO_LABELS_CSV = MANUAL / "photo_labels.csv"
 PHOTO_STORIES = MANUAL / "photo_stories"
 GLOSSARY = MANUAL / "glossary.txt"
@@ -67,6 +68,10 @@ THUMBS = PROCESSING / "thumbs"
 PREVIEWS = PROCESSING / "previews"
 SIDECARS = PROCESSING / "sidecars"
 STORY_CHECKS = PROCESSING / "story/checks"
+
+# The finished products, to read, print or post
+OUT = BASE_DIR / "data/out"           # book.pdf (make book) and helpers/
+HELPERS_OUT = OUT / "helpers"          # a directory per helper: photos, story.md, .posted (yours)
 
 
 def rel(path):

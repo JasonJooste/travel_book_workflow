@@ -16,9 +16,16 @@ in on the next change to that file). Earlier versions are in `manual/.history/` 
 | `events/KIND/STEM.json` | an entry's events as you reviewed them: `{file, kind, language, verified, note, saved, events: [{title, summary, date, place, people, tags, quote, date_guessed}]}` | make events (used as saved, never re-asked) |
 | `tags.csv` | `tag, group, description`: every tag, `lower_case_names` (digits, `_` and `-` allowed). `group` one of `tags.groups` in settings.yaml: `story` (what events can carry: only these reach Claude, and they need a description), `blog` (a blog post, such as `18_nouakchott`), `photo`, `place`, `people` | make events (story tags only), the Diary, Tags and Photos views |
 | `photo_labels.csv` | `file, rating, colours, tags`: a photo's darktable labels (`file` in `clean/photos`, `clean/sony_jpg`, or `clean/sony_raw` for a raw with no JPG), a row only for a photo with one. `rating` `-1` (rejected) to `5`, empty for none; `colours` `;`-separated, of `red, yellow, green, blue, purple`; `tags` `;`-separated, people included. A tag put on a photo must be in tags.csv | make sidecars, the Photos view |
+| `sony_clock.csv` | `id, first, last, shift, local, note`: where the Sony's clock was wrong. `first` and `last` are file names (`DSC09000`), the shots between them by number; `shift` the seconds to add to its UTC (`SonyDateTime2`); `local` `shift` (add it to the local time too) or `zone` (local time from the corrected UTC and where the shot was) | make locate |
 | `photo_stories/<photo>.md` | a photo's short story, at most `photos.story_words` words (500) | the Photos view |
 | `glossary.txt` | names, one per line (`#` comments): spelled right in transcripts and events | make transcripts, make events |
 | `pilot.txt` | recording file names (as in clean/diary/audio) to compare the speech-to-text providers on | make transcripts-pilot |
+
+One file of yours lives outside `manual/`: `data/out/helpers/<helper>/.posted` (make helpers). It isn't there
+until you've posted that helper online: then `touch` it, and the date it was created is the date
+posted (or `touch -d 2026-12-01 .posted` for an earlier day: the earlier of its creation and
+modification dates counts). It's in git; make helpers never makes, changes or deletes one, and moves
+it along if the directory is renamed. index.csv beside them lists each one's date.
 
 How known places and stays are used, in more detail:
 

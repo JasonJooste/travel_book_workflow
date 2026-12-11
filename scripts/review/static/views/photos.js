@@ -154,7 +154,7 @@ function StoryBox({ text, limit, onSave }) {
 
 const KEYS = [["j / k, → / ←", "next / previous"], ["Shift+j / k", "select more"], ...Object.keys(SWATCH).map(c => [c === "purple" ? "v" : c[0], () => named(c)]),
   ["0 … 5", "rating"], ["x", "reject"], ["t", "tags"], ["p", "people"], [".", "add the last tags again"],
-  ["w", "write a story"], ["n", "next unlabelled"], ["a", "the trip only, or every photo"], ["s", "both cameras, the phone, the Sony"], ["u", "undo"], ["/", "search"]];
+  ["w", "write a story"], ["n", "next unlabelled"], ["a", "the trip only, or every photo"], ["u", "undo"], ["/", "search"]];
 
 // Loads the photos and saves their labels behind the page: what's dirty goes in one change at a time,
 // so each base is what the file holds
@@ -263,7 +263,9 @@ function Labeller({ rest, data, setData, labels, stories, setStories, put, drain
   const [overlay, setOverlay] = useState(null);  // "tags", "people" or "story"
   const [centerFile, setCenterFile] = useState(null);
   const [tripOnly, setTripOnly] = useState(true);  // the photos of the trip's days only (settings trip)
-  const [cameras, setCameras] = useState("both");  // both, phone or sony (s steps through them)
+  // The colour filter, as darktable's: each colour neutral, must match (in) or must not (out), a click
+  // stepping through them; all rules must hold (and) or any one (or)
+  const [colourRule, setColourRule] = useState({}), [colourAll, setColourAll] = useState(true);
   const last = useRef([]), settle = useRef(null);  // last: the tags last added, for .
 
   // ---- the list: tabs, search, and the photo selected (in the URL by name)
@@ -277,15 +279,21 @@ function Labeller({ rest, data, setData, labels, stories, setStories, put, drain
   const q = plain(search);
   const { start, end } = SETTINGS.trip;
   const day = p => (p.when ? p.when.local : p.taken).slice(0, 10);  // local, or the camera's for the unplaced
-  const pool = useMemo(() => (tripOnly || cameras !== "both" ? photos.filter(p => (!tripOnly || (day(p) >= start && day(p) <= end))
-    && (cameras === "both" || p.camera === cameras)) : photos), [data, tripOnly, cameras]);
+  const pool = useMemo(() => (tripOnly ? photos.filter(p => day(p) >= start && day(p) <= end) : photos), [data, tripOnly]);
   const inPool = useMemo(() => (tripOnly ? new Set(pool.map(p => p.file)) : null), [pool]);
   // The tabs' counts and contents go over every photo: worked out again only once labelling pauses,
   // never as you step or label (the photo you're on stays in the list meanwhile)
   const [settled, setSettled] = useState(version);
   useEffect(() => { const t = setTimeout(() => setSettled(version), 400); return () => clearTimeout(t); }, [version]);
-  const matching = useMemo(() => (tab === "all" && !q ? null : new Set(pool.filter(p => is[tab](p)
-    && (!q || plain(`${p.name} ${p.town} ${labels[p.file].tags.join(" ")}`).includes(q))).map(p => p.file))), [pool, tab, q, settled, stories]);
+  const rules = Object.entries(colourRule).filter(([, r]) => r);
+  const colourOk = p => {
+    const held = rules.map(([c, r]) => labels[p.file].colours.includes(c) === (r === "in"));
+    return colourAll ? held.every(Boolean) : held.some(Boolean);
+  };
+  const matching = useMemo(() => (tab === "all" && !q && !rules.length ? null : new Set(pool.filter(p => is[tab](p)
+    && (!rules.length || colourOk(p))
+    && (!q || plain(`${p.name} ${p.town} ${labels[p.file].tags.join(" ")}`).includes(q))).map(p => p.file))),
+  [pool, tab, q, settled, stories, colourAll, rules.map(r => r.join(":")).join()]);
   const counts = useMemo(() => Object.fromEntries(Object.keys(is).map(k => [k, pool.filter(is[k]).length])), [pool, settled, stories]);
   const shown = f => (matching ? matching.has(f) : !inPool || inPool.has(f));
   // The photo you're on stays in the list while you label it out of the tab (or it's outside the trip)
@@ -358,7 +366,6 @@ function Labeller({ rest, data, setData, labels, stories, setStories, put, drain
     n: () => { const next = list.slice(index + 1).find(p => !hasLabel(labels[p.file])); next ? select(next.file) : toast("No unlabelled photo after this one"); },
     u: () => drain().then(undo),
     a: () => setTripOnly(t => !t),
-    s: () => setCameras(c => ({ both: "phone", phone: "sony", sony: "both" })[c]),
     Escape: () => { document.activeElement.blur(); setAnchor(null); },
   });
 
@@ -379,9 +386,13 @@ function Labeller({ rest, data, setData, labels, stories, setStories, put, drain
     <${Queue} items=${items} selected=${photo && photo.file} onSelect=${f => select(f)}
       top=${html`<label class="triponly small"><input type="checkbox" checked=${tripOnly}
         onChange=${e => setTripOnly(e.target.checked)} /><span class="grow">${`The trip only: ${fmtDay(start, { weekday: false })} to ${fmtDay(end, { weekday: false })}`}</span><kbd>a</kbd></label>
-        <div class="triponly small"><span class="grow">Camera:</span>${["both", "phone", "sony"].map(c => html`<button
-          class=${"cambtn" + (c === cameras ? " on" : "")} onClick=${() => setCameras(c)}>${{ both: "both", phone: "phone", sony: "Sony" }[c]}</button>`)}
-          <kbd>s</kbd></div>`}
+        <div class="colourfilter small"><span class="grow">Colours:</span>${Object.keys(SWATCH).map(c => {
+          const r = colourRule[c] || "";
+          return html`<button class=${"cf " + (r || "neutral")} style=${`--c:${SWATCH[c]}`}
+            title=${`${named(c)}: ${r === "in" ? "must have it" : r === "out" ? "must not have it" : "either"} (click to change)`}
+            onClick=${() => setColourRule(x => ({ ...x, [c]: { "": "in", in: "out", out: "" }[r] }))}></button>`;
+        })}<button class=${"cfop" + (rules.length > 1 ? "" : " idle")} onClick=${() => setColourAll(x => !x)}
+          title=${colourAll ? "AND: every colour rule must hold (click for OR)" : "OR: any one colour rule is enough (click for AND)"}>${colourAll ? "∧" : "∨"}</button></div>`}
       tabs=${tabs} tab=${tab} setTab=${t => { setTab(t); setAnchor(null); }} search=${search} setSearch=${setSearch}
       row=${row} rowHeight=${ROW} marked=${new Set(selection.length > 1 ? selection : [])}
       foot=${html`${list.length ? index + 1 : 0} of ${list.length} · ${pool.length ? Math.round(100 * (pool.length - counts.unlabelled) / pool.length) : 0}% labelled${selection.length > 1 ? ` · ${selection.length} selected` : ""} · ${problem ? html`<b class="bad">NOT SAVED</b>` : saving ? "saving…" : "saved"}`} />
